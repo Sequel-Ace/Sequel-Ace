@@ -116,9 +116,6 @@ const NSString * const SerFilterExprDefinition = @"_filterDefinition";
  * Is the filter expression enabled for filtering?
  */
 const NSString * const SerFilterExprEnabled = @"enabled";
-/** Absent in legacy filters, whose list items are already SQL. */
-static NSString * const SerFilterExprQuoteEachValue = @"quoteEachValue";
-static NSString * const SAQuoteEachFilterValuePreference = @"SAQuoteEachFilterValue";
 /**
  * Expression Nodes only:
  * Is this a row seeded empty - for a newly selected table, or as a new AND/OR group's only row -
@@ -246,6 +243,7 @@ const NSString * const SerFilterExprPendingStarter = @"pendingStarter";
 @interface SPRuleFilterController () <NSRuleEditorDelegate, NSTextFieldDelegate, SPFilterRuleEditorDropHandler>
 
 @property (readwrite, assign, nonatomic) CGFloat preferredHeight;
+@property (strong, nonatomic) SAFilterQuotePolicy *quotePolicy;
 /** The seeded starter row while it waits, unchecked, for its first edit; see -addStarterFilterExpression. */
 @property (strong, nonatomic) SARuleFilterPendingStarter *pendingStarter;
 @property (strong, nonatomic) SAFieldPickerSelection *fieldPickerSelection;
@@ -303,6 +301,7 @@ static void _addIfNotNil(NSMutableArray *array, id toAdd);
 	if((self = [super init])) {
 		columns = [[NSMutableArray alloc] init];
 		_fieldPickerSelection = [[SAFieldPickerSelection alloc] init];
+		_quotePolicy = [[SAFilterQuotePolicy alloc] init];
 		_modelContainer = [[ModelContainer alloc] init];
 		preferredHeight = 0.0;
 		target = nil;
@@ -572,7 +571,7 @@ static void _addIfNotNil(NSMutableArray *array, id toAdd);
 				ArgNode *arg = [[ArgNode alloc] init];
 				[arg setFilter:filter];
 				[arg setArgIndex:0];
-				if ([(OpNode *)criterion offersQuotedList]) arg.quoteEachValue = @([[NSUserDefaults standardUserDefaults] boolForKey:SAQuoteEachFilterValuePreference]);
+				arg.quoteEachValue = [self.quotePolicy initialChoiceForEligibleRule:[(OpNode *)criterion offersQuotedList]];
 				return arg;
 			}
 		}
@@ -770,8 +769,7 @@ static void _addIfNotNil(NSMutableArray *array, id toAdd);
 {
 	NSInteger row = [filterRuleEditor rowForDisplayValue:[SAFilterListInput displayValueForControl:sender]];
 	ArgNode *arg = [[filterRuleEditor criteriaForRow:row] lastObject];
-	arg.quoteEachValue = @(sender.state == NSControlStateValueOn);
-	[[NSUserDefaults standardUserDefaults] setBool:arg.quoteEachValue.boolValue forKey:SAQuoteEachFilterValuePreference];
+	arg.quoteEachValue = [self.quotePolicy recordChoice:sender.state == NSControlStateValueOn];
 	[self _enablePendingStarterInRow:row];
 	[self _updateFilterPreview];
 }
@@ -1149,8 +1147,8 @@ static void _addIfNotNil(NSMutableArray *array, id toAdd);
 		else if ([nextOldCriterion type] == RuleNodeTypeArgument && [(RuleNode *)nextCriterion type] == RuleNodeTypeArgument) {
 			// Editing a list keeps the row's own choice, even when another row changed the default.
 			ArgNode *arg = nextCriterion;
-			NSNumber *previousChoice = [(ArgNode *)nextOldCriterion quoteEachValue];
-			if (arg.quoteEachValue && previousChoice) arg.quoteEachValue = previousChoice;
+			arg.quoteEachValue = [SAFilterQuotePolicy choice:arg.quoteEachValue
+			                     preservingPreviousChoice:[(ArgNode *)nextOldCriterion quoteEachValue]];
 		}
 		[criteria addObject:nextCriterion];
 
@@ -1897,7 +1895,7 @@ static void _addIfNotNil(NSMutableArray *array, id toAdd);
 			SerFilterExprEnabled: @(isEnabled),
 		} mutableCopy];
 		SAFilterListInput *input = [displayValues lastObject];
-		if ([input isKindOfClass:[SAFilterListInput class]] && input.checked) out[SerFilterExprQuoteEachValue] = @YES;
+		[SAFilterQuotePolicy storeChecked:[input isKindOfClass:[SAFilterListInput class]] && input.checked inSerializedFilter:out];
 		// Keep the seeded starter row recognisable, so a reload or a return to this table restores
 		// it waiting for its first edit instead of as a plain unchecked row.
 		if ([self.pendingStarter isCheckbox:[displayValues objectAtIndex:0]]) {
@@ -2047,7 +2045,7 @@ void _addIfNotNil(NSMutableArray *array, id toAdd)
 			[arg setArgIndex:i];
 			[arg setFilter:[op filter]];
 			[arg setInitialValue:[values objectAtIndex:i]];
-			if ([op offersQuotedList]) arg.quoteEachValue = @([serialized[SerFilterExprQuoteEachValue] boolValue]);
+			arg.quoteEachValue = [SAFilterQuotePolicy restoredChoiceFromFilter:serialized eligible:[op offersQuotedList]];
 			[criteria addObject:arg];
 		}
 		
@@ -2221,7 +2219,7 @@ BOOL SerIsGroup(NSDictionary *dict)
 		SPTableFilterParser *parser = [[SPTableFilterParser alloc] initWithFilterClause:[filter objectForKey:@"Clause"]
 		                                                              numberOfArguments:[[filter objectForKey:@"NumberOfArguments"] integerValue]];
 		[parser setArgument:[values firstObject]];
-		parser.quoteEachValue = [in[SerFilterExprQuoteEachValue] boolValue];
+		parser.quoteEachValue = [SAFilterQuotePolicy isEnabledInSerializedFilter:in];
 		[parser setFirstBetweenArgument:[values firstObject]];
 		[parser setSecondBetweenArgument:[values safeObjectAtIndex:1]];
 		[parser setSuppressLeadingTablePlaceholder:[[filter objectForKey:@"SuppressLeadingFieldPlaceholder"] boolValue]];

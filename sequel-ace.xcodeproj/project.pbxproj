@@ -797,6 +797,9 @@
 		516E0690308F3B01007B81AA /* SADialogAuthPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516E068E308F3B01007B81AA /* SADialogAuthPrompt.swift */; };
 		516E0695308F3B24007B81AA /* SADialogAuthPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516E0694308F3B24007B81AA /* SADialogAuthPromptTests.swift */; };
 		516E073A308F442C007B81AA /* SADialogAuthPrompt+MySQL.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516E0738308F442C007B81AA /* SADialogAuthPrompt+MySQL.swift */; };
+		CA78AD660D3E1A3B3C7D0418 /* SAFilterQuotePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876BFD2A4D7BCAA29B664247 /* SAFilterQuotePolicy.swift */; };
+		E7D74757207AD62341776FD6 /* SAFilterQuotePolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B47E61AC58396C4B1AD2018 /* SAFilterQuotePolicyTests.swift */; };
+		FBEBB148667FCD721C04FB24 /* SAFilterQuotePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876BFD2A4D7BCAA29B664247 /* SAFilterQuotePolicy.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1745,6 +1748,8 @@
 		516E068E308F3B01007B81AA /* SADialogAuthPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SADialogAuthPrompt.swift; sourceTree = "<group>"; };
 		516E0694308F3B24007B81AA /* SADialogAuthPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SADialogAuthPromptTests.swift; sourceTree = "<group>"; };
 		516E0738308F442C007B81AA /* SADialogAuthPrompt+MySQL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SADialogAuthPrompt+MySQL.swift"; sourceTree = "<group>"; };
+		5B47E61AC58396C4B1AD2018 /* SAFilterQuotePolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SAFilterQuotePolicyTests.swift; sourceTree = "<group>"; };
+		876BFD2A4D7BCAA29B664247 /* SAFilterQuotePolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SAFilterQuotePolicy.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2070,6 +2075,7 @@
 				174CE14110AB9281008F892B /* SPProcessListController.m */,
 				17F2FB322172561400CA4358 /* Help Viewer */,
 				EF5C9FD78A565D5260B38E55 /* SAUserManagerPrivilegeNormalizer.swift */,
+				876BFD2A4D7BCAA29B664247 /* SAFilterQuotePolicy.swift */,
 			);
 			name = "Subview Controllers";
 			path = SubviewControllers;
@@ -3033,6 +3039,7 @@
 				619373C347EA990F09910DB0 /* SASessionTimeZoneReconnectTests.swift */,
 				4EE829C7C9508068FC885123 /* SADatabasePickerModelTests.swift */,
 				4B3D3164DC901AD15EA417AA /* SAFieldPickerTests.swift */,
+				5B47E61AC58396C4B1AD2018 /* SAFilterQuotePolicyTests.swift */,
 			);
 			name = Other;
 			sourceTree = "<group>";
@@ -3909,6 +3916,8 @@
 				222490FE1BBA3296DA12C693 /* SASQLExportData.swift in Sources */,
 				BA87366BFBEFA0424135242B /* SASQLExportDataTests.swift in Sources */,
 				0E101B8639A9D372500A794F /* SAFieldPickerSelection.swift in Sources */,
+				CA78AD660D3E1A3B3C7D0418 /* SAFilterQuotePolicy.swift in Sources */,
+				E7D74757207AD62341776FD6 /* SAFilterQuotePolicyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4280,6 +4289,7 @@
 				5451D541EF96D987B5E3AAE6 /* SADatabasePopUpButton.swift in Sources */,
 				B8D6C0CCB0FA36DFC60A6AC2 /* SASQLExportData.swift in Sources */,
 				F70B8870EA708D016AE137B5 /* SAFieldPickerSelection.swift in Sources */,
+				FBEBB148667FCD721C04FB24 /* SAFilterQuotePolicy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
