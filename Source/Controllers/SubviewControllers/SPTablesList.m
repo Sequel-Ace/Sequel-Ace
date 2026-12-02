@@ -1953,12 +1953,12 @@ static NSString *SPNewTableCollation    = @"SPNewTableCollation";
 
 		switch([[filteredTableTypes safeObjectAtIndex:rowIndex] integerValue]) {
 			case SPTableTypeView:
-				[aCell setImage:[SATablesListView sidebarViewImage]];
-				[aCell setIndentationLevel:0];
+				[aCell setImage:[NSImage imageNamed:@"table-view-small"]];
+				[aCell setIndentationLevel:1];
 				break;
 			case SPTableTypeTable:
-				[aCell setImage:[(SATablesListView *)aTableView sidebarDisclosureImageForTable:item]];
-				[aCell setIndentationLevel:0];
+				[aCell setImage:[NSImage imageNamed:@"table-small"]];
+				[aCell setIndentationLevel:1];
 				break;
 			case SPTableTypeProc:
 				[aCell setImage:[NSImage imageNamed:@"proc-small"]];

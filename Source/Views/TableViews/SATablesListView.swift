@@ -23,19 +23,9 @@ import AppKit
 
     private let typeAhead = SATypeAheadMatcher(resetInterval: SATablesListView.typeAheadResetInterval)
 
-    private static let expandImage = disclosureImage(named: "plus.square")
-    private static let collapseImage = disclosureImage(named: "minus.square")
-
-    @objc static let sidebarViewImage: NSImage? = {
-        // Resize a copy so view and table titles align without changing the shared image.
-        let artwork = NSImage(named: "table-view-small")
-        guard let width = expandImage?.size.width, let image = artwork?.copy() as? NSImage else {
-            return artwork
-        }
-        let height = (image.size.height * width / image.size.width).rounded()
-        image.size = NSSize(width: width, height: height)
-        return image
-    }()
+    private static let expandImage = disclosureImage(named: "chevron.right")
+    private static let collapseImage = disclosureImage(named: "chevron.down")
+    fileprivate static let columnTopSpacing: CGFloat = 2
 
     private static let loadingColumns = NSLocalizedString("Loading columns…", comment: "Expanded table sidebar while fetching columns")
     private static let unavailableColumns = NSLocalizedString("Columns unavailable", comment: "Expanded table sidebar when its columns cannot be read")
@@ -310,17 +300,9 @@ import AppKit
         let row = row(at: point)
         if let name = tableName(at: row) {
             guard !isColumnArea(point, row: row, table: name) else { return }
-            if let image = sidebarDisclosureImage(forTable: name) {
-                let title = titleFrame(at: row)
-                // ImageAndTextCell draws the icon at this offset within the title cell.
-                let icon = NSRect(
-                    origin: NSPoint(x: title.minX + 3, y: title.minY + ceil((title.height - image.size.height) / 2)),
-                    size: image.size
-                )
-                if icon.contains(point) {
-                    toggleColumns(for: name)
-                    return
-                }
+            if sidebarDisclosureFrame(in: titleFrame(at: row)).contains(point) {
+                toggleColumns(for: name)
+                return
             }
         }
         super.mouseDown(with: event)
@@ -373,12 +355,21 @@ import AppKit
     func sidebarHeight(forRow row: Int, baseHeight: CGFloat) -> CGFloat {
         guard !expandedTables.isEmpty, let name = tableName(at: row),
               let expansion = expandedTables[name] else { return baseHeight }
-        return baseHeight + CGFloat(expansion.labels.count) * rowHeight
+        return baseHeight + Self.columnTopSpacing + CGFloat(expansion.labels.count) * rowHeight
     }
 
-    @objc(sidebarDisclosureImageForTable:)
-    func sidebarDisclosureImage(forTable table: String) -> NSImage? {
-        expandedTables[table] == nil ? Self.expandImage : Self.collapseImage
+    fileprivate func sidebarDisclosureImage(forRow row: Int) -> NSImage? {
+        guard let name = tableName(at: row) else { return nil }
+        let image = expandedTables[name] == nil ? Self.expandImage : Self.collapseImage
+        let color: NSColor = isRowSelected(row) && emphasizesSidebarSelection
+            ? .selectedControlTextColor : .secondaryLabelColor
+        return image?.withSymbolConfiguration(.init(paletteColors: [color]))
+    }
+
+    fileprivate func sidebarDisclosureFrame(in frame: NSRect) -> NSRect {
+        // Share ImageAndTextCell's indentation with drawing, hit testing and the title editor.
+        NSRect(x: frame.minX, y: frame.minY,
+               width: CGFloat(INDENT_AMOUNT), height: min(frame.height, rowHeight))
     }
 
     fileprivate func columnLabels(forCellFrame frame: NSRect) -> [String] {
@@ -392,15 +383,15 @@ import AppKit
     }
 
     private static func disclosureImage(named symbol: String) -> NSImage? {
-        let configuration = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
-            .applying(.init(paletteColors: [.labelColor]))
+        let configuration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
         return NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(configuration)
     }
 
     private func tableName(at row: Int) -> String? {
-        guard let tablesList = delegate as? SPTablesList,
-              tablesList.tableType(atRow: row) == SPTableTypeTable else { return nil }
+        guard let tablesList = delegate as? SPTablesList else { return nil }
+        let type = tablesList.tableType(atRow: row)
+        guard type == SPTableTypeTable || type == SPTableTypeView else { return nil }
         return dataSource?.tableView?(self, objectValueFor: tableColumns.first, row: row) as? String
     }
 
@@ -1083,11 +1074,20 @@ import AppKit
         }
         let columnLabels = table.columnLabels(forCellFrame: cellFrame)
         let title = columnLabels.isEmpty ? cellFrame : titleFrame(in: cellFrame, lineHeight: table.rowHeight)
+        if let image = table.sidebarDisclosureImage(forRow: table.row(forCellFrame: cellFrame)) {
+            let slot = table.sidebarDisclosureFrame(in: title)
+            let frame = NSRect(x: slot.midX - image.size.width / 2,
+                               y: slot.midY - image.size.height / 2,
+                               width: image.size.width, height: image.size.height)
+            image.draw(in: frame, from: .zero, operation: .sourceOver,
+                       fraction: 1, respectFlipped: true, hints: nil)
+        }
         drawTitle(withFrame: title, in: table)
 
         guard !columnLabels.isEmpty else { return }
-        let detailFrame = NSRect(x: table.bounds.minX, y: title.maxY,
-                                 width: table.bounds.width, height: cellFrame.maxY - title.maxY)
+        let detailTop = title.maxY + SATablesListView.columnTopSpacing
+        let detailFrame = NSRect(x: table.bounds.minX, y: detailTop,
+                                 width: table.bounds.width, height: cellFrame.maxY - detailTop)
         let visibleDetails = detailFrame.intersection(table.visibleRect)
         guard !visibleDetails.isEmpty else { return }
 
@@ -1103,7 +1103,7 @@ import AppKit
             .foregroundColor: NSColor.secondaryLabelColor,
             .paragraphStyle: paragraph
         ]
-        let left = cellFrame.minX + 26
+        let left = cellFrame.minX + CGFloat(INDENT_AMOUNT) + 3
         let width = max(0, cellFrame.maxX - left - 5)
         // Large tables can span several screens. Only lay out labels that intersect the viewport.
         let first = min(columnLabels.count, Int((visibleDetails.minY - detailFrame.minY) / table.rowHeight))
@@ -1149,6 +1149,12 @@ import AppKit
                          delegate: Any?, start: Int, length: Int) {
         super.select(withFrame: editorFrame(in: rect, view: controlView), in: controlView,
                      editor: textObj, delegate: delegate, start: start, length: length)
+    }
+
+    override var cellSize: NSSize {
+        var size = super.cellSize
+        size.width += CGFloat(indentationLevel()) * CGFloat(INDENT_AMOUNT)
+        return size
     }
 
     private func editorFrame(in frame: NSRect, view: NSView) -> NSRect {
