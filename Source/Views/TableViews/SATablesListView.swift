@@ -40,13 +40,11 @@ import AppKit
         return gray
     }
 
-    private struct SAExpandedTable {
-        let requestID = UUID()
-        var labels = [SATablesListView.loadingColumns]
-    }
-
     // A pinned table can appear twice. Both rows share one expansion and metadata request.
-    private var expandedTables: [String: SAExpandedTable] = [:]
+    private let sidebarExpansion = SASidebarExpansionState(
+        loadingLabel: SATablesListView.loadingColumns,
+        unavailableLabel: SATablesListView.unavailableColumns
+    )
 
     // Selecting a row starts loading its table, so the selection is only
     // committed once the sequence settles (see commitPendingSelection). The
@@ -265,13 +263,12 @@ import AppKit
 
     // Immediate and deferred key events both arrive here after type-ahead resolves its selection.
     private func dispatchRowCommand(_ event: NSEvent) {
-        if (event.keyCode == 123 || event.keyCode == 124),
-           event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]),
-           numberOfSelectedRows == 1, let name = tableName(at: selectedRow) {
-            let shouldExpand = event.keyCode == 124 // Right opens, Left closes.
-            if shouldExpand != (expandedTables[name] != nil) {
-                toggleColumns(for: name)
-            }
+        if let shouldExpand = SASidebarExpansionState.requestedExpansion(
+            keyCode: event.keyCode,
+            hasModifiers: !event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]),
+            selectedRowCount: numberOfSelectedRows
+        ), let name = tableName(at: selectedRow) {
+            setColumnsExpanded(shouldExpand, for: name)
             return
         }
         super.keyDown(with: event)
@@ -340,7 +337,7 @@ import AppKit
     }
 
     override func scrollRowToVisible(_ row: Int) {
-        if let name = tableName(at: row), expandedTables[name] != nil {
+        if let name = tableName(at: row), sidebarExpansion.isExpanded(name) {
             scrollToVisible(titleFrame(at: row))
         } else {
             super.scrollRowToVisible(row)
@@ -348,19 +345,19 @@ import AppKit
     }
 
     @objc func resetSidebarColumns() {
-        expandedTables.removeAll()
+        sidebarExpansion.reset()
     }
 
     @objc(sidebarHeightForRow:baseHeight:)
     func sidebarHeight(forRow row: Int, baseHeight: CGFloat) -> CGFloat {
-        guard !expandedTables.isEmpty, let name = tableName(at: row),
-              let expansion = expandedTables[name] else { return baseHeight }
-        return baseHeight + Self.columnTopSpacing + CGFloat(expansion.labels.count) * rowHeight
+        guard !sidebarExpansion.isEmpty, let name = tableName(at: row),
+              let labels = sidebarExpansion.labels(for: name) else { return baseHeight }
+        return baseHeight + Self.columnTopSpacing + CGFloat(labels.count) * rowHeight
     }
 
     fileprivate func sidebarDisclosureImage(forRow row: Int) -> NSImage? {
         guard let name = tableName(at: row) else { return nil }
-        let image = expandedTables[name] == nil ? Self.expandImage : Self.collapseImage
+        let image = sidebarExpansion.isExpanded(name) ? Self.collapseImage : Self.expandImage
         let color: NSColor = isRowSelected(row) && emphasizesSidebarSelection
             ? .selectedControlTextColor : .secondaryLabelColor
         return image?.withSymbolConfiguration(.init(paletteColors: [color]))
@@ -373,9 +370,9 @@ import AppKit
     }
 
     fileprivate func columnLabels(forCellFrame frame: NSRect) -> [String] {
-        guard !expandedTables.isEmpty,
+        guard !sidebarExpansion.isEmpty,
               let name = tableName(at: row(forCellFrame: frame)) else { return [] }
-        return expandedTables[name]?.labels ?? []
+        return sidebarExpansion.labels(for: name) ?? []
     }
 
     fileprivate func row(forCellFrame frame: NSRect) -> Int {
@@ -396,7 +393,7 @@ import AppKit
     }
 
     private func isColumnArea(_ point: NSPoint, row: Int, table: String) -> Bool {
-        expandedTables[table] != nil
+        sidebarExpansion.isExpanded(table)
             && point.y >= rect(ofRow: row).minY + rowHeight + intercellSpacing.height
     }
 
@@ -407,24 +404,18 @@ import AppKit
     }
 
     private func toggleColumns(for name: String) {
-        if expandedTables.removeValue(forKey: name) != nil {
-            redrawTable(named: name)
-            return
-        }
-        guard let tablesList = delegate as? SPTablesList else { return }
+        setColumnsExpanded(!sidebarExpansion.isExpanded(name), for: name)
+    }
 
-        let expansion = SAExpandedTable()
-        let started = tablesList.loadSidebarColumns(forTable: name) { [weak self] columns in
-            // The same table may have been closed and reopened while this request was running.
-            guard let self, self.expandedTables[name]?.requestID == expansion.requestID else { return }
-            self.expandedTables[name]?.labels = columns?.map { "\($0.name) · \($0.type)" } ?? [Self.unavailableColumns]
-            self.redrawTable(named: name)
-        }
-        // Only show the loading row after the controller accepts the request.
-        if started {
-            expandedTables[name] = expansion
-            redrawTable(named: name)
-        }
+    private func setColumnsExpanded(_ expanded: Bool, for name: String) {
+        sidebarExpansion.setExpanded(expanded, for: name, startRequest: { [weak self] completion in
+            guard let tablesList = self?.delegate as? SPTablesList else { return false }
+            return tablesList.loadSidebarColumns(forTable: name) { columns in
+                completion(columns?.map { "\($0.name) · \($0.type)" })
+            }
+        }, didChange: { [weak self] in
+            self?.redrawTable(named: name)
+        })
     }
 
     private func redrawTable(named name: String) {
