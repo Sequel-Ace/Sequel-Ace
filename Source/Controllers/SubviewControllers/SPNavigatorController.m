@@ -46,8 +46,6 @@
 #import <objc/message.h>
 #import <SPMySQL/SPMySQL.h>
 
-static SPNavigatorController *sharedNavigatorController = nil;
-
 @interface SPNavigatorController () <NSOutlineViewDataSource, NSOutlineViewDelegate>
 
 - (NSString *)schemaPathForItem:(id)item inOutlineView:(NSOutlineView *)outlineView;
@@ -67,30 +65,9 @@ static NSComparisonResult compareStrings(NSString *s1, NSString *s2, void* conte
  */
 + (SPNavigatorController *)sharedNavigatorController
 {
-	__block SPNavigatorController *controller;
-	@synchronized(self) {
-		controller = sharedNavigatorController;
-	}
-	if (controller) return controller;
-
-	// The main thread can request the navigator while a worker is waiting
-	// here. Do not hold the class lock across the synchronous main-queue hop.
-	void (^initializeController)(void) = ^{
-		@synchronized(self) {
-			if (!sharedNavigatorController) {
-				sharedNavigatorController = [[super allocWithZone:NULL] init];
-			}
-			controller = sharedNavigatorController;
-		}
-	};
-
-	if ([NSThread isMainThread]) {
-		initializeController();
-	} else {
-		SPMainQSync(initializeController);
-	}
-
-	return controller;
+	return (SPNavigatorController *)[[SANavigatorControllerProvider shared] controllerWithInitializer:^{
+		return [[super allocWithZone:NULL] init];
+	}];
 }
 
 + (id)allocWithZone:(NSZone *)zone
