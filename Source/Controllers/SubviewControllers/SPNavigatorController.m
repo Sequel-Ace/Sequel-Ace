@@ -63,32 +63,39 @@ static NSComparisonResult compareStrings(NSString *s1, NSString *s2, void* conte
 }
 
 /**
- * Returns the shared query console.
+ * Returns the shared navigator controller.
  */
 + (SPNavigatorController *)sharedNavigatorController
 {
+	__block SPNavigatorController *controller;
 	@synchronized(self) {
-		if (sharedNavigatorController == nil) {
-			if (![NSThread isMainThread]){
-				SPMainQSync(^{ // JCS: alloc on main as it calls initWithWindowNibName
-					sharedNavigatorController = [[super allocWithZone:NULL] init];
-				});
-			}
-			else{
+		controller = sharedNavigatorController;
+	}
+	if (controller) return controller;
+
+	// The main thread can request the navigator while a worker is waiting
+	// here. Do not hold the class lock across the synchronous main-queue hop.
+	void (^initializeController)(void) = ^{
+		@synchronized(self) {
+			if (!sharedNavigatorController) {
 				sharedNavigatorController = [[super allocWithZone:NULL] init];
 			}
+			controller = sharedNavigatorController;
 		}
+	};
+
+	if ([NSThread isMainThread]) {
+		initializeController();
+	} else {
+		SPMainQSync(initializeController);
 	}
 
-	return sharedNavigatorController;
+	return controller;
 }
 
 + (id)allocWithZone:(NSZone *)zone
-{    
-	@synchronized(self) {
-		return [self sharedNavigatorController];
-	}
-	return nil;
+{
+	return [self sharedNavigatorController];
 }
 
 - (instancetype)init
