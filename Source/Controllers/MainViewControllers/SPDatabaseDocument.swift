@@ -67,9 +67,13 @@ extension SPDatabaseDocument {
         // Capture the selected database before dispatch. It can change while the lookup is queued.
         guard let database = database() else { return false }
         let structure = databaseStructureRetrieval
-        DispatchQueue.global(qos: .userInitiated).async {
-            let columns = Self.readSidebarColumns(table: table, database: database, from: structure)
-            DispatchQueue.main.async { completion(columns) }
+        Thread.detachNewThread {
+            autoreleasepool {
+                structure.beginQuery(cancellingOtherThreads: false)
+                defer { structure.endQuery() }
+                let columns = Self.readSidebarColumns(table: table, database: database, from: structure)
+                DispatchQueue.main.async { completion(columns) }
+            }
         }
         return true
     }
@@ -78,7 +82,8 @@ extension SPDatabaseDocument {
         // Qualify both identifiers because the metadata connection has its own session state.
         guard let quotedTable = (table as NSString).backtickQuoted(),
               let quotedDatabase = (database as NSString).backtickQuoted(),
-              let connection = structure.connection(),
+              let connection = structure.checkedConnection(),
+              !Thread.current.isCancelled,
               let result = connection.queryString("SHOW COLUMNS FROM \(quotedTable) FROM \(quotedDatabase)") else {
             return nil
         }

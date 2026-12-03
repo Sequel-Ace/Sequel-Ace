@@ -9,7 +9,8 @@ final class SASidebarExpansionState {
 
     private let loadingLabel: String
     private let unavailableLabel: String
-    private var expansions: [String: SAExpansion] = [:]
+    // MySQL identifiers can differ in UTF-8 bytes even when Swift Strings compare equal.
+    private var expansions: [Data: SAExpansion] = [:]
 
     init(loadingLabel: String, unavailableLabel: String) {
         self.loadingLabel = loadingLabel
@@ -18,9 +19,9 @@ final class SASidebarExpansionState {
 
     var isEmpty: Bool { expansions.isEmpty }
 
-    func isExpanded(_ object: String) -> Bool { expansions[object] != nil }
+    func isExpanded(_ object: String) -> Bool { expansions[Data(object.utf8)] != nil }
 
-    func labels(for object: String) -> [String]? { expansions[object]?.labels }
+    func labels(for object: String) -> [String]? { expansions[Data(object.utf8)]?.labels }
 
     func reset() { expansions.removeAll() }
 
@@ -38,8 +39,9 @@ final class SASidebarExpansionState {
                      startRequest: (@escaping ([String]?) -> Void) -> Bool,
                      didChange: @escaping () -> Void) {
         guard expanded != isExpanded(object) else { return }
+        let key = Data(object.utf8)
         guard expanded else {
-            expansions.removeValue(forKey: object)
+            expansions.removeValue(forKey: key)
             didChange()
             return
         }
@@ -47,13 +49,13 @@ final class SASidebarExpansionState {
         let expansion = SAExpansion(labels: [loadingLabel])
         let started = startRequest { [weak self] labels in
             // A collapse, reopen or reset invalidates this request, even for the same object name.
-            guard let self, self.expansions[object]?.requestID == expansion.requestID else { return }
-            self.expansions[object]?.labels = labels ?? [self.unavailableLabel]
+            guard let self, self.expansions[key]?.requestID == expansion.requestID else { return }
+            self.expansions[key]?.labels = labels ?? [self.unavailableLabel]
             didChange()
         }
         // A busy controller can refuse the lookup; it must not leave a loading row behind.
         if started {
-            expansions[object] = expansion
+            expansions[key] = expansion
             didChange()
         }
     }

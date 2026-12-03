@@ -41,7 +41,7 @@ import AppKit
     }
 
     // A pinned table can appear twice. Both rows share one expansion and metadata request.
-    private let sidebarExpansion = SASidebarExpansionState(
+    fileprivate let sidebarExpansion = SASidebarExpansionState(
         loadingLabel: SATablesListView.loadingColumns,
         unavailableLabel: SATablesListView.unavailableColumns
     )
@@ -423,6 +423,7 @@ import AppKit
         let rows = IndexSet((0..<numberOfRows).filter { tableName(at: $0) == name })
         noteHeightOfRows(withIndexesChanged: rows)
         needsDisplay = true
+        NSAccessibility.post(element: self, notification: .layoutChanged)
     }
 
     override func resignFirstResponder() -> Bool {
@@ -1057,6 +1058,14 @@ import AppKit
 
 /// Keeps table names and their editor on the first line of each sidebar row.
 @objc(SASidebarTableCell) final class SASidebarTableCell: SPTableTextFieldCell {
+
+    override func accessibilityValue() -> Any? {
+        guard let table = controlView as? SATablesListView, table.currentEditor() == nil,
+              let labels = table.sidebarExpansion.labels(for: stringValue) else {
+            return super.accessibilityValue()
+        }
+        return ([stringValue] + labels).joined(separator: ", ")
+    }
 
     override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
         guard let table = controlView as? SATablesListView else {

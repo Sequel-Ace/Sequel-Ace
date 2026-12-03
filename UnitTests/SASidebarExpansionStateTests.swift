@@ -99,6 +99,26 @@ final class SASidebarExpansionStateTests: XCTestCase {
         XCTAssertFalse(fixture.state.isExpanded(pinnedEntry))
     }
 
+    func testCanonicallyEquivalentObjectNamesKeepSeparateRequestsAndColumns() {
+        let fixture = SAFixture()
+        let composed = "caf\u{00E9}"
+        let decomposed = "cafe\u{0301}"
+        fixture.setExpanded(true, for: composed)
+        XCTAssertFalse(fixture.state.isExpanded(decomposed))
+        XCTAssertNil(fixture.state.labels(for: decomposed))
+        fixture.setExpanded(true, for: decomposed)
+        XCTAssertEqual(fixture.pending.count, 2)
+        guard fixture.pending.count == 2 else { return }
+        fixture.pending[0](["first · int"])
+        fixture.pending[1](["second · varchar(64)"])
+        XCTAssertEqual(fixture.state.labels(for: composed), ["first · int"])
+        XCTAssertEqual(fixture.state.labels(for: decomposed), ["second · varchar(64)"])
+        fixture.setExpanded(false, for: composed)
+        XCTAssertFalse(fixture.state.isExpanded(composed))
+        XCTAssertTrue(fixture.state.isExpanded(decomposed))
+        XCTAssertEqual(fixture.state.labels(for: decomposed), ["second · varchar(64)"])
+    }
+
     func testBusyControllerRejectionLeavesNoLoadingOrExpandedState() {
         let fixture = SAFixture()
         fixture.acceptsRequests = false
