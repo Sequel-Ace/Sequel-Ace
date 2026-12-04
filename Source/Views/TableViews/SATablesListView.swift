@@ -1059,12 +1059,15 @@ import AppKit
 /// Keeps table names and their editor on the first line of each sidebar row.
 @objc(SASidebarTableCell) final class SASidebarTableCell: SPTableTextFieldCell {
 
+    // Set for every prepared cell, including reused cells and group headings.
+    @objc var sidebarColumnObjectType: Int = -1
+
     override func accessibilityValue() -> Any? {
         guard let table = controlView as? SATablesListView, table.currentEditor() == nil,
-              let labels = table.sidebarExpansion.labels(for: stringValue) else {
+              let value = table.sidebarExpansion.accessibilityValue(for: stringValue, objectType: sidebarColumnObjectType) else {
             return super.accessibilityValue()
         }
-        return ([stringValue] + labels).joined(separator: ", ")
+        return value
     }
 
     override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {

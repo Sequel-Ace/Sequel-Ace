@@ -1934,6 +1934,9 @@ static NSString *SPNewTableCollation    = @"SPNewTableCollation";
 {
 	// Cells are reused for tables without comments and for group headings.
 	[aCell setNote:@""];
+	if ([aCell isKindOfClass:[SASidebarTableCell class]]) {
+		[(SASidebarTableCell *)aCell setSidebarColumnObjectType:[self tableTypeAtRow:rowIndex]];
+	}
 
 	if (rowIndex > 0 && rowIndex < (NSInteger)[filteredTableTypes count] && [[aTableColumn identifier] isEqualToString:@"tables"]) {
 

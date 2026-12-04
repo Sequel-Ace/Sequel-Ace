@@ -130,6 +130,46 @@ final class SASidebarExpansionStateTests: XCTestCase {
         XCTAssertTrue(fixture.changes.isEmpty)
     }
 
+    func testSameNamedProcedureDoesNotExposeExpandedTableColumnsToVoiceOver() {
+        let fixture = SAFixture()
+        fixture.setExpanded(true)
+        fixture.pending[0](["id · int", "name · varchar(64)"])
+
+        // SPTableTypeProc = 2; keep in sync with SPConstants.h.
+        XCTAssertNil(fixture.state.accessibilityValue(for: "users", objectType: 2))
+        XCTAssertEqual(fixture.state.accessibilityValue(for: "users", objectType: 0),
+                       "users, id · int, name · varchar(64)")
+    }
+
+    func testSameNamedFunctionDoesNotExposeExpandedViewColumnsToVoiceOver() {
+        let fixture = SAFixture()
+        fixture.setExpanded(true, for: "active_users")
+        fixture.pending[0](["email · varchar(128)"])
+
+        // SPTableTypeFunc = 3; keep in sync with SPConstants.h.
+        XCTAssertNil(fixture.state.accessibilityValue(for: "active_users", objectType: 3))
+        XCTAssertEqual(fixture.state.accessibilityValue(for: "active_users", objectType: 1),
+                       "active_users, email · varchar(128)")
+    }
+
+    func testAccessibilityEligibilityIsCheckedForEveryReusedRowAndStatus() {
+        let fixture = SAFixture()
+        fixture.setExpanded(true)
+        for status in ["Loading", "Unavailable"] {
+            // None, table, view, procedure, function, event, and new-database placeholder.
+            // Raw values mirror SPTableType in SPConstants.h without importing project ObjC types.
+            for type in [0, 2, 1, 3, -1, 4, 5, 0] {
+                XCTAssertEqual(fixture.state.accessibilityValue(for: "users", objectType: type),
+                               type == 0 || type == 1 ? "users, \(status)" : nil, "type \(type)")
+            }
+            fixture.pending[0](nil)
+        }
+        fixture.setExpanded(false)
+        for type in [0, 1, 2, 3] {
+            XCTAssertNil(fixture.state.accessibilityValue(for: "users", objectType: type))
+        }
+    }
+
     func testAlreadyExpandedObjectCanCollapseWhileTheControllerIsBusy() {
         let fixture = SAFixture()
         fixture.setExpanded(true)

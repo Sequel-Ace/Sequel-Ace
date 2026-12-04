@@ -23,6 +23,12 @@ final class SASidebarExpansionState {
 
     func labels(for object: String) -> [String]? { expansions[Data(object.utf8)]?.labels }
 
+    func accessibilityValue(for object: String, objectType: Int) -> String? {
+        // SPTableTypeTable = 0 and SPTableTypeView = 1; keep in sync with SPConstants.h.
+        guard objectType == 0 || objectType == 1, let labels = labels(for: object) else { return nil }
+        return ([object] + labels).joined(separator: ", ")
+    }
+
     func reset() { expansions.removeAll() }
 
     static func requestedExpansion(keyCode: UInt16, hasModifiers: Bool, selectedRowCount: Int) -> Bool? {
