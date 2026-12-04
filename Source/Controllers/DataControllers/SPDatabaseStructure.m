@@ -44,10 +44,7 @@
 - (void)_cloneConnectionFromConnection:(SPMySQLConnection *)aConnection;
 - (BOOL)_ensureConnectionUnsafe; // Use _checkConnection instead, where possible
 
-- (void)_addToListAndWaitForFrontCancellingOtherThreads:(BOOL)killOthers;
-- (void)_removeThreadFromList;
 - (void)_cancelAllThreadsAndWait;
-- (BOOL)_checkConnection;
 
 @end
 
@@ -233,7 +230,7 @@
 			}
 		}
 
-		// If it has been determined that no new structure needs to be retrieved, clean up and return.
+		// Publish the cached structure before continuing the scan.
 		if (!shouldQueryStructure) {
 			// Update the global variables
 			[self _updateGlobalVariablesWithStructure:queriedStructure keys:queriedStructureKeys];
@@ -242,9 +239,6 @@
 				// Notify that the structure querying has been performed
 				[[NSNotificationCenter defaultCenter] postNotificationName:@"SPDBStructureWasUpdated" object:self];
 			}
-
-			// Remove this thread from the processing stack
-			[self _removeThreadFromList];
 		}
 
 		// Retrieve the tables and views for this database from SPTablesList
@@ -678,12 +672,9 @@
 }
 
 /**
- * @return YES if the connection is available
- *         NO  if either the connection failed, or this thread was cancelled
- *
- * You MUST check the thread's isCancelled flag before doing other stuff on negative return!
+ * Returns the checked connection, or nil on failure or cancellation.
  */
-- (BOOL)_checkConnection
+- (SPMySQLConnection *)_checkConnection
 {
 	while (1) {
 		// we can fail to get the lock for two reasons
@@ -699,24 +690,21 @@
 		
 		// If this thread has been cancelled, abort
 		if([[NSThread currentThread] isCancelled]) {
-			return NO;
+			return nil;
 		}
 		
 		usleep(100000);
 	}
 	// we now hold the connectionCheckLock!
 	
-	BOOL cancelThread = ([[NSThread currentThread] isCancelled]);
-	BOOL connected = NO;
-	
-	if (!cancelThread) {
-		// Check connection state before use
-		connected = [self _ensureConnectionUnsafe]; // also does a thread canellation check
+	SPMySQLConnection *connection = nil;
+	if (![[NSThread currentThread] isCancelled] && [self _ensureConnectionUnsafe]) {
+		connection = mySQLConnection;
 	}
 	
 	pthread_mutex_unlock(&connectionCheckLock);
 	
-	return connected; // cancelThread → ¬connected
+	return connection;
 }
 
 @end
