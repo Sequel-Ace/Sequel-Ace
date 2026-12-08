@@ -54,6 +54,10 @@
 
 // Information
 - (SPMySQLConnection *)connection;
+// Background queries share the structure workers' ordering, cancellation and connection recovery.
+- (void)_addToListAndWaitForFrontCancellingOtherThreads:(BOOL)killOthers NS_SWIFT_NAME(beginQuery(cancellingOtherThreads:));
+- (void)_removeThreadFromList NS_SWIFT_NAME(endQuery());
+- (SPMySQLConnection *)_checkConnection NS_SWIFT_NAME(checkedConnection());
 - (SPDatabaseDocument *)delegate;
 
 // Structure retrieval from the server

@@ -794,6 +794,9 @@
 		516E0690308F3B01007B81AA /* SADialogAuthPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516E068E308F3B01007B81AA /* SADialogAuthPrompt.swift */; };
 		516E0695308F3B24007B81AA /* SADialogAuthPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516E0694308F3B24007B81AA /* SADialogAuthPromptTests.swift */; };
 		516E073A308F442C007B81AA /* SADialogAuthPrompt+MySQL.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516E0738308F442C007B81AA /* SADialogAuthPrompt+MySQL.swift */; };
+		20C39BC65313F5E69E3CD5C0 /* SASidebarExpansionStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C564560E8B8A767E0E1C0D /* SASidebarExpansionStateTests.swift */; };
+		C8711B196F4F61929EBA7D8E /* SASidebarExpansionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F7B10D208EE003F32A8F1E /* SASidebarExpansionState.swift */; };
+		DFCDFA6C16D2CC320BFDE6EE /* SASidebarExpansionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F7B10D208EE003F32A8F1E /* SASidebarExpansionState.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1740,6 +1743,8 @@
 		516E068E308F3B01007B81AA /* SADialogAuthPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SADialogAuthPrompt.swift; sourceTree = "<group>"; };
 		516E0694308F3B24007B81AA /* SADialogAuthPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SADialogAuthPromptTests.swift; sourceTree = "<group>"; };
 		516E0738308F442C007B81AA /* SADialogAuthPrompt+MySQL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SADialogAuthPrompt+MySQL.swift"; sourceTree = "<group>"; };
+		64F7B10D208EE003F32A8F1E /* SASidebarExpansionState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SASidebarExpansionState.swift; sourceTree = "<group>"; };
+		79C564560E8B8A767E0E1C0D /* SASidebarExpansionStateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SASidebarExpansionStateTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2333,6 +2338,7 @@
 				FD0E72E92C38DC0E007EF348 /* SATableHeaderView.swift */,
 				61984CED94C89FF3D0CEA884 /* SATablesListView.swift */,
 				9BCCC96AB0752412886E41B0 /* SAFieldEditorCommitPolicy.swift */,
+				64F7B10D208EE003F32A8F1E /* SASidebarExpansionState.swift */,
 			);
 			name = "Table Views";
 			path = TableViews;
@@ -2897,6 +2903,7 @@
 				5A7E0F1F30A1000100C5D23D /* SAExportDefaultFormatTests.swift */,
 				516E0694308F3B24007B81AA /* SADialogAuthPromptTests.swift */,
 				FCEF99FB5CFC7CB4FFB946BD /* SASQLExportDataTests.swift */,
+				79C564560E8B8A767E0E1C0D /* SASidebarExpansionStateTests.swift */,
 			);
 			name = "Unit Tests";
 			path = UnitTests;
@@ -3900,6 +3907,8 @@
 				222490FE1BBA3296DA12C693 /* SASQLExportData.swift in Sources */,
 				BA87366BFBEFA0424135242B /* SASQLExportDataTests.swift in Sources */,
 				0E101B8639A9D372500A794F /* SAFieldPickerSelection.swift in Sources */,
+				C8711B196F4F61929EBA7D8E /* SASidebarExpansionState.swift in Sources */,
+				20C39BC65313F5E69E3CD5C0 /* SASidebarExpansionStateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4270,6 +4279,7 @@
 				5451D541EF96D987B5E3AAE6 /* SADatabasePopUpButton.swift in Sources */,
 				B8D6C0CCB0FA36DFC60A6AC2 /* SASQLExportData.swift in Sources */,
 				F70B8870EA708D016AE137B5 /* SAFieldPickerSelection.swift in Sources */,
+				DFCDFA6C16D2CC320BFDE6EE /* SASidebarExpansionState.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
