@@ -46,6 +46,30 @@ final class SAMultiDatabaseQueryTests: XCTestCase {
         )
     }
 
+    func testRecalledEntryWithADelimiterIsKeptApartFromTheTextAroundIt() throws {
+        let entry = try SAMultiDatabaseQueryPlan(queries: ["CREATE PROCEDURE p() BEGIN SELECT 1; END"]).sql
+        func inserted(_ entry: String, replacing selection: String, in text: String) -> String {
+            SAQueryHistoryDelimiterBoundary.textToInsert(for: entry, replacing: (text as NSString).range(of: selection), in: text)
+        }
+        XCTAssertEqual(inserted(entry, replacing: "X", in: "SELECT 1;XSELECT 2"), "\n\(entry)\n")
+        XCTAssertEqual(inserted(entry, replacing: "X", in: "SELECT 1;\nX\nSELECT 2"), entry)
+        XCTAssertEqual(inserted(entry, replacing: "X", in: "X"), entry)
+        // The history menu adds the line break in front itself.
+        XCTAssertEqual(inserted("\n" + entry, replacing: "X", in: "SELECT 1;XSELECT 2"), "\n\(entry)\n")
+        // Other entries are inserted as before.
+        XCTAssertEqual(inserted("SELECT 3;", replacing: "X", in: "SELECT 1;XSELECT 2"), "SELECT 3;")
+        XCTAssertEqual(inserted("SELECT delimiter FROM t", replacing: "X", in: "(X)"), "SELECT delimiter FROM t")
+    }
+
+    func testExportedHistoryKeepsEntriesWithADelimiterApart() throws {
+        let entry = try SAMultiDatabaseQueryPlan(queries: ["CREATE PROCEDURE p() BEGIN SELECT 1; END"]).sql
+        XCTAssertEqual(
+            SAQueryHistoryDelimiterBoundary.script(from: ["SELECT 1", entry, "SELECT 2;", "SELECT 3"]),
+            "SELECT 1;\n\(entry)\nSELECT 2;;\nSELECT 3"
+        )
+        XCTAssertEqual(SAQueryHistoryDelimiterBoundary.script(from: []), "")
+    }
+
     func testQuotedAndCommentedSemicolonsNeedNoCustomDelimiter() throws {
         let queries = ["UPDATE t SET a = 'x;y', b = \"it\\\"s;\"", "SELECT `a;b` /* one; two */ FROM t", "SELECT @`v;w`"]
         XCTAssertEqual(try SAMultiDatabaseQueryPlan(queries: queries).sql, queries.joined(separator: ";\n"))
