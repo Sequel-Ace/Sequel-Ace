@@ -233,6 +233,41 @@ final class SAJSONExportFormatter: NSObject {
         return text
     }
 
+    /// Per-column flags for the columns that hold raw bytes: BINARY, VARBINARY and the BLOB types.
+    /// The table metadata also files a type it does not recognise under `blobdata`, so there the
+    /// type name decides, and such a column's text stays text.
+    static func byteColumnFlags(_ definitions: [[String: Any]]) -> [Bool] {
+        definitions.map { definition in
+            switch definition["typegrouping"] as? String {
+            case "binary":
+                return true
+            case "blobdata":
+                return (definition["type"] as? String ?? "").uppercased().hasSuffix("BLOB")
+            default:
+                return false
+            }
+        }
+    }
+
+    /// Turns the text a byte column's cell can hold back into the bytes it stands for.
+    ///
+    /// A saved inline edit stays in the row store as the text the user typed until the table
+    /// reloads, which the "reload after editing a row" preference can switch off. The server
+    /// stored that text's bytes in the connection encoding, so encoding it the same way gives the
+    /// bytes the untouched cells of the column already carry, and the column is base64 throughout.
+    /// - Parameters:
+    ///   - cell: A value from a query or filtered result's row store.
+    ///   - isByteColumn: The column's flag from `byteColumnFlags(_:)`.
+    ///   - encoding: The connection encoding the edit was sent in.
+    ///   - notLoadedMarker: The text the row producers put where a cell was never loaded. It is
+    ///     not the cell's bytes, so it is left readable.
+    /// - Returns: The bytes for text in a byte column, otherwise `cell` unchanged.
+    static func byteCell(_ cell: Any, isByteColumn: Bool, encoding: String.Encoding, notLoadedMarker: String) -> Any {
+        guard isByteColumn, let text = cell as? String, text != notLoadedMarker,
+              let data = text.data(using: encoding) else { return cell }
+        return data
+    }
+
     /// Why reading a table for export failed, or `nil` when every row was read.
     ///
     /// A table with no rows reads without an error, and is exported as an empty array. A query that

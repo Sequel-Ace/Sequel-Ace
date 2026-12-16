@@ -202,6 +202,71 @@ final class SAJSONExportFormatterTests: XCTestCase {
         XCTAssertFalse(json.localizedCaseInsensitiveContains("img"))
     }
 
+    /// With "reload after editing a row" off, a saved inline edit of a VARBINARY cell stays in the
+    /// row store as the typed text. A filtered export must still write it as base64, like the
+    /// untouched cell above it, or a consumer decoding the column gets the wrong bytes for it.
+    func testAnEditedBinaryCellIsExportedAsBase64LikeItsNeighbours() {
+        let definitions: [[String: Any]] = [
+            ["name": "id", "type": "INT", "typegrouping": "integer"],
+            ["name": "token", "type": "VARBINARY", "typegrouping": "binary"],
+        ]
+
+        let formatter = SAJSONExportFormatter(columnNames: ["id", "token"],
+                                              numericColumns: SAJSONExportFormatter.numericColumnFlags(definitions),
+                                              tableKey: nil,
+                                              prettyPrint: false)
+
+        let characterSets = SAJSONExportFormatter.characterSetNumbers(definitions)
+        let byteColumns = SAJSONExportFormatter.byteColumnFlags(definitions)
+        let rows: [[Any]] = [["1", Data([0x41, 0x42])], ["2", "AB"], ["3", "é"]]
+        let json = rows.map { row in
+            formatter.row(row.enumerated().map { column, cell in
+                let bytes = SAJSONExportFormatter.byteCell(cell, isByteColumn: byteColumns[column], encoding: .utf8, notLoadedMarker: "(not loaded)")
+                return SAJSONExportFormatter.textCell(bytes, characterSetNumber: characterSets[column], encoding: .utf8)
+            }, index: 0)
+        }
+
+        XCTAssertEqual(json, ["\n{\"id\":1,\"token\":\"QUI=\"}", "\n{\"id\":2,\"token\":\"QUI=\"}", "\n{\"id\":3,\"token\":\"w6k=\"}"])
+    }
+
+    /// Only BINARY, VARBINARY and the BLOB types are byte columns. A number, a text column and a
+    /// type the table metadata does not know (filed under `blobdata`) keep their text.
+    func testOnlyBinaryAndBlobColumnsAreByteColumns() {
+        let tableMetadata: [[String: Any]] = [
+            ["type": "INT", "typegrouping": "integer"],
+            ["type": "VARCHAR", "typegrouping": "string"],
+            ["type": "BINARY", "typegrouping": "binary"],
+            ["type": "LONGBLOB", "typegrouping": "blobdata"],
+            ["type": "VECTOR", "typegrouping": "blobdata"],
+            ["type": "TEXT", "typegrouping": "textdata"],
+            [:],
+        ]
+        XCTAssertEqual(SAJSONExportFormatter.byteColumnFlags(tableMetadata), [false, false, true, true, false, false, false])
+
+        let queryResult: [[String: Any]] = [
+            ["type": "VARBINARY", "typegrouping": "binary", "charsetnr": 63],
+            ["type": "BLOB", "typegrouping": "blobdata", "charsetnr": 63],
+            ["type": "TEXT", "typegrouping": "textdata", "charsetnr": 255],
+        ]
+        XCTAssertEqual(SAJSONExportFormatter.byteColumnFlags(queryResult), [true, true, false])
+
+        let untouched = SAJSONExportFormatter.byteCell("AB", isByteColumn: false, encoding: .utf8, notLoadedMarker: "(not loaded)")
+        XCTAssertEqual(untouched as? String, "AB")
+    }
+
+    /// The marker standing in for a cell that was never loaded is not the cell's bytes, and NULL
+    /// and bytes are not text, so a byte column passes all three through as they are.
+    func testAByteColumnLeavesTheNotLoadedMarkerNullAndBytesAlone() {
+        let marker = SAJSONExportFormatter.byteCell("(not loaded)", isByteColumn: true, encoding: .utf8, notLoadedMarker: "(not loaded)")
+        XCTAssertEqual(marker as? String, "(not loaded)")
+
+        let null = SAJSONExportFormatter.byteCell(NSNull(), isByteColumn: true, encoding: .utf8, notLoadedMarker: "(not loaded)")
+        XCTAssertTrue(null is NSNull)
+
+        let bytes = SAJSONExportFormatter.byteCell(Data([0xFF]), isByteColumn: true, encoding: .utf8, notLoadedMarker: "(not loaded)")
+        XCTAssertEqual(bytes as? Data, Data([0xFF]))
+    }
+
     /// A text column whose collation merely sets the BINARY flag is not binary. Its bytes are text
     /// and belong in the file as a JSON string, not as base64.
     func testBytesOfANonBinaryColumnBecomeText() {

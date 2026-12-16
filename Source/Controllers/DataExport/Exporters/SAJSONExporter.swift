@@ -74,6 +74,7 @@ import Foundation
         let fieldNames: [String]
         var numericColumns: [Bool]?
         var characterSets: [Int] = []
+        var byteColumns: [Bool] = []
         let totalRows: Int
 
         if let dataArray {
@@ -84,6 +85,7 @@ import Foundation
             let definitions = jsonColumnDefinitions ?? []
             numericColumns = SAJSONExportFormatter.numericColumnFlags(definitions)
             characterSets = SAJSONExportFormatter.characterSetNumbers(definitions)
+            byteColumns = SAJSONExportFormatter.byteColumnFlags(definitions)
         } else {
             let quotedTableName = (tableName as NSString).backtickQuoted() ?? tableName
             let count = connection.getFirstField(fromQuery: "SELECT COUNT(1) FROM \(quotedTableName)", assertingDatabase: databaseName)
@@ -121,6 +123,7 @@ import Foundation
         }
 
         let stringEncoding = String.Encoding(rawValue: connection.stringEncoding())
+        let notLoadedMarker = NSLocalizedString("(not loaded)", comment: "value shown for hidden blob and text fields")
 
         let formatter = SAJSONExportFormatter(columnNames: fieldNames,
                                               numericColumns: numericColumns,
@@ -168,7 +171,12 @@ import Foundation
                     let characterSet = column < characterSets.count
                         ? characterSets[column]
                         : SAJSONExportFormatter.binaryCharacterSetNumber
-                    return SAJSONExportFormatter.textCell(cell, characterSetNumber: characterSet, encoding: stringEncoding)
+                    // A row store can hold an edited byte cell as text; a streamed row never does.
+                    let bytes = SAJSONExportFormatter.byteCell(cell,
+                                                               isByteColumn: column < byteColumns.count && byteColumns[column],
+                                                               encoding: stringEncoding,
+                                                               notLoadedMarker: notLoadedMarker)
+                    return SAJSONExportFormatter.textCell(bytes, characterSetNumber: characterSet, encoding: stringEncoding)
                 }
                 write(formatter.row(cells, index: rowsWritten))
                 return false
