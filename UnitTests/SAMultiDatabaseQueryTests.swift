@@ -26,6 +26,31 @@ final class SAMultiDatabaseQueryTests: XCTestCase {
         XCTAssertEqual(plan.sql, "SELECT 1 -- one\n;\nSELECT 2\n# two\n;\nSELECT 3;\nSELECT 4 -- four")
     }
 
+    func testStatementsWithTheirOwnSemicolonsGetACustomDelimiter() throws {
+        let procedure = "CREATE PROCEDURE p() BEGIN UPDATE t SET a = 1; DELETE FROM t; END"
+        XCTAssertEqual(
+            try SAMultiDatabaseQueryPlan(queries: [procedure]).sql,
+            "DELIMITER //\n\(procedure)\n//\nDELIMITER ;"
+        )
+        XCTAssertEqual(
+            try SAMultiDatabaseQueryPlan(queries: ["SELECT 1 -- one", procedure]).sql,
+            "DELIMITER //\nSELECT 1 -- one\n//\n\(procedure)\n//\nDELIMITER ;"
+        )
+    }
+
+    func testCustomDelimiterDoesNotOccurInTheStatements() throws {
+        let procedure = "CREATE PROCEDURE p() BEGIN SELECT 'http://example.com'; SELECT '///'; END"
+        XCTAssertEqual(
+            try SAMultiDatabaseQueryPlan(queries: [procedure]).sql,
+            "DELIMITER ////\n\(procedure)\n////\nDELIMITER ;"
+        )
+    }
+
+    func testQuotedAndCommentedSemicolonsNeedNoCustomDelimiter() throws {
+        let queries = ["UPDATE t SET a = 'x;y', b = \"it\\\"s;\"", "SELECT `a;b` /* one; two */ FROM t", "SELECT @`v;w`"]
+        XCTAssertEqual(try SAMultiDatabaseQueryPlan(queries: queries).sql, queries.joined(separator: ";\n"))
+    }
+
     func testPlanWithoutStatementsIsRejected() {
         for queries in [[], ["  "], ["/* nothing */", "# here"]] as [[String]] {
             XCTAssertThrowsError(try SAMultiDatabaseQueryPlan(queries: queries)) {

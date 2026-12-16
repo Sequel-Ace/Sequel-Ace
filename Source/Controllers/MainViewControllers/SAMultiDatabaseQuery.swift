@@ -80,16 +80,41 @@ struct SAMultiDatabaseQueryPlan: Equatable {
         mayReturnRows = readOnlyCount > 0
     }
 
-    /// The statements as shown in the sheet and stored in the query history.
-    ///
-    /// Run from the history again, a separator behind a trailing line comment
-    /// would be part of the comment, so it goes on a line of its own there.
+    /// The statements as shown in the sheet and stored in the query history,
+    /// from where they must split into the same statements when run again.
     var sql: String {
-        statements.dropLast().map { statement in
+        if statements.contains(where: Self.containsUnquotedSemicolon) {
+            return sqlWithCustomDelimiter
+        }
+        // A separator behind a trailing line comment would be part of the
+        // comment, so it goes on a line of its own there.
+        return statements.dropLast().map { statement in
             let lastLine = statement.components(separatedBy: .newlines).last ?? ""
             let mayEndInComment = lastLine.contains("--") || lastLine.contains("#")
             return statement + (mayEndInComment ? "\n;\n" : ";\n")
         }.joined() + (statements.last ?? "")
+    }
+
+    /// For statements with semicolons of their own, such as a CREATE PROCEDURE.
+    private var sqlWithCustomDelimiter: String {
+        var delimiter = "//"
+        while statements.contains(where: { $0.contains(delimiter) }) {
+            delimiter += "/"
+        }
+        // On lines of its own, the delimiter can't join up with the end of a
+        // statement or be part of a trailing line comment. Nothing may follow
+        // the last command: the history trims entries and adds a missing ";",
+        // which would become part of the delimiter.
+        return "DELIMITER \(delimiter)\n"
+            + statements.map { "\($0)\n\(delimiter)\n" }.joined()
+            + "DELIMITER ;"
+    }
+
+    private static func containsUnquotedSemicolon(_ statement: String) -> Bool {
+        let quotes = CharacterSet(charactersIn: "'\"`")
+        return SPCustomQuerySQLClassifier.sqlTokens(from: SPCustomQuerySQLClassifier.stripSQLComments(statement)).contains {
+            $0.contains(";") && $0.rangeOfCharacter(from: quotes) == nil
+        }
     }
 }
 

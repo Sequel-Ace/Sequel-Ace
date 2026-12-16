@@ -457,7 +457,8 @@ typealias SASchemaBuilder = (_ db: FMDatabase, _ schemaVersion: Int) -> Void
     /// - Returns: bool - if the query contains on of the keywords.
     private func queryMightBeMultiLine(queryToCheck: String) -> Bool {
 
-        let keywordArray: [String] = ["UNION", "JOIN", "ANY", "SOME", "ALL", "IN"] // FIXME: What about IN? Might not be multiline
+        // DELIMITER: the semicolons in the query don't end its statements.
+        let keywordArray: [String] = ["UNION", "JOIN", "ANY", "SOME", "ALL", "IN", "DELIMITER"] // FIXME: What about IN? Might not be multiline
 
         for keyword in keywordArray {
             if queryToCheck.contains(keyword) {
