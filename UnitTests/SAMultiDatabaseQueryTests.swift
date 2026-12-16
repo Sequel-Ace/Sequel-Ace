@@ -68,6 +68,10 @@ final class SAMultiDatabaseQueryTests: XCTestCase {
             "SELECT 1;\n\(entry)\nSELECT 2;;\nSELECT 3"
         )
         XCTAssertEqual(SAQueryHistoryDelimiterBoundary.script(from: []), "")
+        // A line that only looks like the command, inside a string or comment.
+        for entry in ["SELECT 'a\ndelimiter x'", "SELECT 1 /*\nDELIMITER ;*/"] {
+            XCTAssertEqual(SAQueryHistoryDelimiterBoundary.script(from: [entry, "SELECT 2"]), "\(entry);\nSELECT 2")
+        }
     }
 
     func testQuotedAndCommentedSemicolonsNeedNoCustomDelimiter() throws {

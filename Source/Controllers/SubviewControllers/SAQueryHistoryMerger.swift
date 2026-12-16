@@ -101,7 +101,9 @@ import Foundation
         entry.range(of: #"^delimiter[ \t]+\S"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// Only the exact line such entries are stored with: inside a string or a
+    /// comment, the closing mark would follow it.
     private static func endsWithDelimiterCommand(_ entry: String) -> Bool {
-        entry.range(of: #"(^|\n)delimiter[ \t]+\S+$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        entry.hasSuffix("\nDELIMITER ;")
     }
 }
