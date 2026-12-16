@@ -317,6 +317,10 @@
 		519788CC30502FBB00C5D23D /* SAExportOutputEncoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519788CB30502FBB00C5D23D /* SAExportOutputEncoding.swift */; };
 		519788CD30502FBB00C5D23D /* SAExportOutputEncoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519788CB30502FBB00C5D23D /* SAExportOutputEncoding.swift */; };
 		519788D130502FC700C5D23D /* SAExportOutputEncodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519788D030502FC700C5D23D /* SAExportOutputEncodingTests.swift */; };
+		5A150A0230602A0100C5D23D /* SAJSONExportFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A150A0130602A0100C5D23D /* SAJSONExportFormatter.swift */; };
+		5A150A0330602A0100C5D23D /* SAJSONExportFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A150A0130602A0100C5D23D /* SAJSONExportFormatter.swift */; };
+		5A150A0530602A0100C5D23D /* SAJSONExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A150A0430602A0100C5D23D /* SAJSONExporter.swift */; };
+		5A150A0730602A0100C5D23D /* SAJSONExportFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A150A0630602A0100C5D23D /* SAJSONExportFormatterTests.swift */; };
 		5A7E0F1D30A1000100C5D23D /* SAExportDefaultFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F1C30A1000100C5D23D /* SAExportDefaultFormat.swift */; };
 		5A7E0F1E30A1000100C5D23D /* SAExportDefaultFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F1C30A1000100C5D23D /* SAExportDefaultFormat.swift */; };
 		5A7E0F2030A1000100C5D23D /* SAExportDefaultFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F1F30A1000100C5D23D /* SAExportDefaultFormatTests.swift */; };
@@ -1281,6 +1285,9 @@
 		51974D0B304B23DA00C5D23D /* SACSVImportStreamDecoderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SACSVImportStreamDecoderTests.swift; sourceTree = "<group>"; };
 		519788CB30502FBB00C5D23D /* SAExportOutputEncoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAExportOutputEncoding.swift; sourceTree = "<group>"; };
 		519788D030502FC700C5D23D /* SAExportOutputEncodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAExportOutputEncodingTests.swift; sourceTree = "<group>"; };
+		5A150A0130602A0100C5D23D /* SAJSONExportFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAJSONExportFormatter.swift; sourceTree = "<group>"; };
+		5A150A0430602A0100C5D23D /* SAJSONExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAJSONExporter.swift; sourceTree = "<group>"; };
+		5A150A0630602A0100C5D23D /* SAJSONExportFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAJSONExportFormatterTests.swift; sourceTree = "<group>"; };
 		5A7E0F1C30A1000100C5D23D /* SAExportDefaultFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAExportDefaultFormat.swift; sourceTree = "<group>"; };
 		5A7E0F1F30A1000100C5D23D /* SAExportDefaultFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAExportDefaultFormatTests.swift; sourceTree = "<group>"; };
 		5199783E27760147008DEB7B /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -1956,6 +1963,7 @@
 				17F5B39B1049B96A00FC794F /* SPSQLExporter.m */,
 				17292441107AC41000B21980 /* SPXMLExporter.h */,
 				17292442107AC41000B21980 /* SPXMLExporter.m */,
+				5A150A0430602A0100C5D23D /* SAJSONExporter.swift */,
 				173C837311AAD2AE00B8B084 /* SPDotExporter.h */,
 				173C837411AAD2AE00B8B084 /* SPDotExporter.m */,
 				173C837711AAD2AE00B8B084 /* SPPDFExporter.h */,
@@ -2727,6 +2735,7 @@
 				17F90E451210B41100274C98 /* Model */,
 				173C836C11AAD24300B8B084 /* Exporters */,
 				519788CB30502FBB00C5D23D /* SAExportOutputEncoding.swift */,
+				5A150A0130602A0100C5D23D /* SAJSONExportFormatter.swift */,
 				5A7E0F1C30A1000100C5D23D /* SAExportDefaultFormat.swift */,
 				166E912B0D3B079439B1D75E /* SASQLExportData.swift */,
 			);
@@ -2894,6 +2903,7 @@
 				7383424B751DCE7B1E781C44 /* SAImportProgressReporterTests.swift */,
 				0002BD43DA307433795D7EBA /* SATypeAheadSelectionLoadTests.swift */,
 				519788D030502FC700C5D23D /* SAExportOutputEncodingTests.swift */,
+				5A150A0630602A0100C5D23D /* SAJSONExportFormatterTests.swift */,
 				5A7E0F1F30A1000100C5D23D /* SAExportDefaultFormatTests.swift */,
 				516E0694308F3B24007B81AA /* SADialogAuthPromptTests.swift */,
 				FCEF99FB5CFC7CB4FFB946BD /* SASQLExportDataTests.swift */,
@@ -3834,7 +3844,9 @@
 				5147B0172F8D000100C4C14A /* SPCSVParser.m in Sources */,
 				5147B0182F8D000100C4C14A /* SPNotLoaded.m in Sources */,
 				519788D130502FC700C5D23D /* SAExportOutputEncodingTests.swift in Sources */,
+				5A150A0730602A0100C5D23D /* SAJSONExportFormatterTests.swift in Sources */,
 				519788CD30502FBB00C5D23D /* SAExportOutputEncoding.swift in Sources */,
+				5A150A0330602A0100C5D23D /* SAJSONExportFormatter.swift in Sources */,
 				5A7E0F2030A1000100C5D23D /* SAExportDefaultFormatTests.swift in Sources */,
 				5A7E0F1E30A1000100C5D23D /* SAExportDefaultFormat.swift in Sources */,
 				1717FA401558313A0065C036 /* RegexKitLite.m in Sources */,
@@ -4190,6 +4202,8 @@
 				1A9EB9AE25651F5000FE60FF /* SQLiteHistoryManager.swift in Sources */,
 				582F02311370B52600B30621 /* SPExportFileNameTokenObject.m in Sources */,
 				519788CC30502FBB00C5D23D /* SAExportOutputEncoding.swift in Sources */,
+				5A150A0230602A0100C5D23D /* SAJSONExportFormatter.swift in Sources */,
+				5A150A0530602A0100C5D23D /* SAJSONExporter.swift in Sources */,
 				5A7E0F1D30A1000100C5D23D /* SAExportDefaultFormat.swift in Sources */,
 				500DA4BC1BF0CD57000773FE /* SPScreenAdditions.m in Sources */,
 				584D878B15140FEB00F24774 /* SPObjectAdditions.m in Sources */,
