@@ -63,3 +63,47 @@ import Foundation
         history.sorted { $0.key > $1.key }.map(\.value)
     }
 }
+
+/// Keeps history entries that set a delimiter of their own (see
+/// `SAMultiDatabaseQueryPlan.sql`) apart from the SQL around them. A DELIMITER
+/// command is only recognised after whitespace, and everything up to the next
+/// whitespace is the delimiter, so such an entry needs a line break wherever it
+/// meets other text. The stored entry can't carry it, as the history trims
+/// entries. All other entries are left exactly as they are.
+@objc public final class SAQueryHistoryDelimiterBoundary: NSObject {
+
+    /// - Parameters:
+    ///   - entry: The history entry being recalled.
+    ///   - range: The range of `text` it replaces.
+    ///   - text: The editor's current text.
+    /// - Returns: The entry with the line breaks it needs at that place.
+    @objc(textToInsertForEntry:replacingRange:inText:)
+    public static func textToInsert(for entry: String, replacing range: NSRange, in text: String) -> String {
+        let text = text as NSString
+        func isLineBreak(at index: Int) -> Bool {
+            UnicodeScalar(text.character(at: index)).map(CharacterSet.newlines.contains) ?? false
+        }
+        let end = NSMaxRange(range)
+        let needsBreakBefore = startsWithDelimiterCommand(entry)
+            && range.location > 0 && range.location <= text.length && !isLineBreak(at: range.location - 1)
+        let needsBreakAfter = endsWithDelimiterCommand(entry) && end < text.length && !isLineBreak(at: end)
+        return (needsBreakBefore ? "\n" : "") + entry + (needsBreakAfter ? "\n" : "")
+    }
+
+    /// - Parameter entries: The history entries, in the order to export them.
+    /// - Returns: The entries as one script, separated by semicolons.
+    @objc(scriptFromEntries:)
+    public static func script(from entries: [String]) -> String {
+        entries.dropLast().map { $0 + (endsWithDelimiterCommand($0) ? "\n" : ";\n") }.joined() + (entries.last ?? "")
+    }
+
+    private static func startsWithDelimiterCommand(_ entry: String) -> Bool {
+        entry.range(of: #"^delimiter[ \t]+\S"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// Only the exact line such entries are stored with: inside a string or a
+    /// comment, the closing mark would follow it.
+    private static func endsWithDelimiterCommand(_ entry: String) -> Bool {
+        entry.hasSuffix("\nDELIMITER ;")
+    }
+}

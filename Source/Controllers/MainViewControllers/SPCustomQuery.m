@@ -397,7 +397,7 @@ typedef void (^QueryProgressHandler)(QueryProgress *);
               selectedRange = NSMakeRange(textView.textStorage.length, 0);
             }
           
-            [textView insertAsSnippet:selectedHistoryQueryStr atRange:selectedRange];
+            [textView insertAsSnippet:[SAQueryHistoryDelimiterBoundary textToInsertForEntry:selectedHistoryQueryStr replacingRange:selectedRange inText:[textView string]] atRange:selectedRange];
         }
 
     }
@@ -425,6 +425,7 @@ typedef void (^QueryProgressHandler)(QueryProgress *);
             historyItemWasJustInserted = YES;
             [textView breakUndoCoalescing];
             NSString *historyString = [[[SPQueryController sharedQueryController] historyForFileURL:[tableDocumentInstance fileURL]] objectAtIndex:currentHistoryOffsetIndex];
+            historyString = [SAQueryHistoryDelimiterBoundary textToInsertForEntry:historyString replacingRange:[textView selectedRange] inText:[textView string]];
             NSRange rangeOfInsertedString = NSMakeRange([textView selectedRange].location, [historyString length]);
             [textView insertString:historyString intoRange:textView.selectedRange];
             [textView setSelectedRange:rangeOfInsertedString];
@@ -442,6 +443,7 @@ typedef void (^QueryProgressHandler)(QueryProgress *);
             historyItemWasJustInserted = YES;
             [textView breakUndoCoalescing];
             NSString *historyString = [[[SPQueryController sharedQueryController] historyForFileURL:[tableDocumentInstance fileURL]] objectAtIndex:currentHistoryOffsetIndex];
+            historyString = [SAQueryHistoryDelimiterBoundary textToInsertForEntry:historyString replacingRange:[textView selectedRange] inText:[textView string]];
             NSRange rangeOfInsertedString = NSMakeRange([textView selectedRange].location, [historyString length]);
             [textView insertString:historyString intoRange:textView.selectedRange];
             [textView setSelectedRange:rangeOfInsertedString];
@@ -3408,7 +3410,7 @@ static NSString * const SPDashStyleCommentMarker = @"-- ";
 
 - (NSString *)buildHistoryString
 {
-    return [[[SPQueryController sharedQueryController] historyForFileURL:[tableDocumentInstance fileURL]] componentsJoinedByString:@";\n"];
+    return [SAQueryHistoryDelimiterBoundary scriptFromEntries:[[SPQueryController sharedQueryController] historyForFileURL:[tableDocumentInstance fileURL]]];
 }
 
 /**
@@ -3488,7 +3490,7 @@ static NSString * const SPDashStyleCommentMarker = @"-- ";
     else if ( [menuItem tag] >= SP_HISTORY_COPY_MENUITEM_TAG && [menuItem tag] <= SP_HISTORY_CLEAR_MENUITEM_TAG ) {
         return ([queryHistoryButton numberOfItems]-7);
     }
-    else if ([menuItem action] == @selector(runExplainQueryAction:)) {
+    else if ([menuItem action] == @selector(runExplainQueryAction:) || [menuItem action] == @selector(runOnMultipleDatabasesAction:)) {
         if ([tableDocumentInstance isWorking]) return NO;
         return ([[textView string] length] > 0);
     }
