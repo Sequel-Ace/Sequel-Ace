@@ -97,7 +97,9 @@ extension SPCustomQuery {
 
         document.parentWindowControllerWindow()?.endEditing(for: nil)
 
-        let cancellation = SAMultiDatabaseQueryCancellation()
+        let cancellation = SAMultiDatabaseQueryCancellation { [weak connection] in
+            connection?.cancelCurrentQuery()
+        }
         document.startTask(withDescription: NSLocalizedString("Running query...", comment: "Running single query string"))
         document.enableTaskCancellation(
             withTitle: NSLocalizedString("Stop queries", comment: "Stop queries string"),
@@ -152,7 +154,9 @@ extension SPCustomQuery {
                 DispatchQueue.main.async { document.setTaskDescription(description) }
             },
             execute: { statement, database in
-                Self.execute(statement, on: database, document: document, connection: connection)
+                cancellation.runUnlessCancelled {
+                    Self.execute(statement, on: database, document: document, connection: connection)
+                } ?? .cancelled
             }
         )
 
@@ -213,7 +217,10 @@ extension SPCustomQuery {
             if isLogging, preferences.bool(forKey: SPConsoleEnableErrorLogging) {
                 SPQueryController.shared().showError(inConsole: message, connection: document.name(), database: database)
             }
-            return connection.isConnected() ? .failure(message: message) : .connectionLost(message: message)
+            // Read first: the connection may have been restored since, or be
+            // restored by asking whether it is connected.
+            let lostConnection = SPMySQLConnection.isErrorIDConnectionError(connection.lastErrorID())
+            return lostConnection || !connection.isConnected() ? .connectionLost(message: message) : .failure(message: message)
         }
 
         // All bits set means "not applicable", as after a result set.

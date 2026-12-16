@@ -1292,6 +1292,48 @@ final class SADatabaseAssertionIntegrationTests: XCTestCase, SPMySQLStreamingRes
         XCTAssertNil(mismatchRecorder.message)
     }
 
+    /// A procedure that returns rows and then fails reports the error in place of a further result,
+    /// after the caller has read the first one.
+    func testErrorAfterTheFirstResultOfACallIsReportedOnceTheResultIsDrained() throws {
+        guard let connection = newLocalConnection() else {
+            throw XCTSkip("No local MySQL connection configured. Set SPMYSQL_TEST_SOCKET or SPMYSQL_TEST_HOST to run this integration regression.")
+        }
+        guard connection.connect() else {
+            throw XCTSkip("Local MySQL connection is unavailable for the multiple result regression.")
+        }
+        let database = "sa_call_\(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "_"))"
+        defer {
+            _ = connection.queryString("DROP DATABASE IF EXISTS \(backtickQuoted(database))")
+            connection.disconnect()
+        }
+        _ = connection.queryString("CREATE DATABASE \(backtickQuoted(database))")
+        assertQuerySucceeded(connection)
+        for procedure in [
+            "CREATE PROCEDURE fails_after_rows() BEGIN SELECT 1; SELECT * FROM missing_table; END",
+            "CREATE PROCEDURE fails_while_reading() BEGIN SELECT 1; SELECT IF(n = 2, (SELECT 1 UNION SELECT 2), n) FROM (SELECT 1 AS n UNION ALL SELECT 2) AS t; END",
+            "CREATE PROCEDURE succeeds() BEGIN SELECT 1; SELECT 2; END",
+        ] {
+            _ = connection.queryString(procedure, assertingDatabase: database)
+            assertQuerySucceeded(connection)
+        }
+
+        for (procedure, errorID) in [("fails_after_rows", 1146), ("fails_while_reading", 1242), ("succeeds", 0)] as [(String, UInt)] {
+            let store: SPMySQLStreamingResultStore? = connection.resultStore(
+                fromQueryString: "CALL \(procedure)()",
+                assertingDatabaseContext: database
+            )
+            XCTAssertNotNil(store, procedure)
+            XCTAssertFalse(connection.queryErrored(), "\(procedure): the first result is fine")
+            store?.cancelLoad()
+            XCTAssertEqual(connection.lastErrorID(), errorID, procedure)
+            XCTAssertEqual(connection.queryErrored(), errorID != 0, procedure)
+
+            // The connection is usable again, and the error doesn't stick to the next statement.
+            XCTAssertEqual(try row(from: connection.queryString("SELECT DATABASE()")).first as? String, database)
+            assertQuerySucceeded(connection)
+        }
+    }
+
     private func newLocalConnection() -> SPMySQLConnection? {
         let environment = ProcessInfo.processInfo.environment
         var socketPath = environment["SPMYSQL_TEST_SOCKET"]

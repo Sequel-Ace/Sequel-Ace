@@ -81,8 +81,15 @@ struct SAMultiDatabaseQueryPlan: Equatable {
     }
 
     /// The statements as shown in the sheet and stored in the query history.
+    ///
+    /// Run from the history again, a separator behind a trailing line comment
+    /// would be part of the comment, so it goes on a line of its own there.
     var sql: String {
-        statements.joined(separator: ";\n")
+        statements.dropLast().map { statement in
+            let lastLine = statement.components(separatedBy: .newlines).last ?? ""
+            let mayEndInComment = lastLine.contains("--") || lastLine.contains("#")
+            return statement + (mayEndInComment ? "\n;\n" : ";\n")
+        }.joined() + (statements.last ?? "")
     }
 }
 
@@ -92,7 +99,8 @@ struct SAMultiDatabaseQueryPlan: Equatable {
 enum SAMultiDatabaseStatementResult: Equatable {
     case success(affectedRows: UInt64)
     case failure(message: String)
-    /// As `failure`, and no later statement can run either.
+    /// As `failure`, but the session is gone. Even when the connection was
+    /// restored since, whether the statement took effect is unknown.
     case connectionLost(message: String)
     case cancelled
 }
@@ -154,8 +162,8 @@ enum SAMultiDatabaseQueryRunner {
             for (offset, statement) in statements.enumerated() {
                 let number = offset + 1
                 // A stop between two statements has no running query to cancel.
-                if offset > 0, isCancelled() {
-                    outcome = .cancelled(statement: number)
+                if isCancelled() {
+                    outcome = offset == 0 ? .notRun : .cancelled(statement: number)
                     stopped = true
                     break
                 }
@@ -225,21 +233,66 @@ enum SAMultiDatabaseQueryResultFormatter {
 
 /// Set from the main thread by the task window's Stop button and read by the
 /// thread running the statements.
+///
+/// The connection forgets a stop that reaches it while no statement is pending,
+/// which includes the moment between admitting a statement here and the
+/// connection taking it. So the stop is repeated for as long as an admitted
+/// statement is still running, as `SAFieldRemovalTask` does.
 final class SAMultiDatabaseQueryCancellation: NSObject {
 
-    private let lock = NSLock()
-    private var cancelled = false
+    private static let initialRetryDelay: TimeInterval = 0.025
+    private static let maximumRetryDelay: TimeInterval = 1
 
-    var isCancelled: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return cancelled
+    private let lock = NSLock()
+    private let retryQueue = DispatchQueue(label: "com.sequel-ace.multi-database-query-cancellation", qos: .userInitiated)
+    private let cancelStatement: () -> Void
+    private var cancelled = false
+    private var statementIsAdmitted = false
+
+    /// - Parameter cancelStatement: Asks the connection to stop its statement.
+    ///   Called on a background queue, and must not call back into this object.
+    init(cancelStatement: @escaping () -> Void) {
+        self.cancelStatement = cancelStatement
+        super.init()
     }
 
+    var isCancelled: Bool {
+        lock.withLock { cancelled }
+    }
+
+    /// The caller asks the connection to stop right after this returns, so only
+    /// the repeats are made here.
     @objc func cancel() {
-        lock.lock()
-        defer { lock.unlock() }
-        cancelled = true
+        lock.withLock { cancelled = true }
+        scheduleRetry(after: Self.initialRetryDelay)
+    }
+
+    /// Runs a statement unless the run was stopped, checking and admitting it in
+    /// one step.
+    /// - Returns: The statement's result, or nil if it was not run.
+    func runUnlessCancelled<T>(_ statement: () -> T) -> T? {
+        let admitted = lock.withLock { () -> Bool in
+            statementIsAdmitted = !cancelled
+            return statementIsAdmitted
+        }
+        guard admitted else { return nil }
+        defer { lock.withLock { statementIsAdmitted = false } }
+        return statement()
+    }
+
+    private func scheduleRetry(after delay: TimeInterval) {
+        retryQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self else { return }
+            // Held while asking, so the statement can't end and hand the
+            // connection to other work that would be stopped in its place.
+            let isStillRunning = lock.withLock { () -> Bool in
+                if self.statementIsAdmitted { self.cancelStatement() }
+                return self.statementIsAdmitted
+            }
+            if isStillRunning {
+                scheduleRetry(after: min(delay * 2, Self.maximumRetryDelay))
+            }
+        }
     }
 }
 

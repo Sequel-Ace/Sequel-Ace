@@ -898,11 +898,16 @@ databaseContextIsRequired:(BOOL)databaseContextIsRequired
  * This is necessary to correctly process multiple result sets on the connection - as
  * we currently don't fully support multiple result, this at least allows the connection
  * to function after running statements with multiple result sets.
+ *
+ * A statement can still fail after its first result, as a CALL does when the procedure returns
+ * rows and then hits an error. That error is recorded here, while the connection is held: it
+ * arrives in place of a further result, and nothing reads the connection's error state again.
  */
 - (void)_flushMultipleResultSets
 {
-	// Repeat as long as there are results
-	while (!mysql_next_result(mySQLConnection)) {
+	// Repeat as long as there are results: 0 for another one, -1 for no more, and above 0 for an error
+	int nextResultStatus;
+	while (!(nextResultStatus = mysql_next_result(mySQLConnection))) {
 		// Each packet brings its own session-state items and replaces the one before, so a report
 		// is collected as it goes past rather than looked for once at the end.
 		characterSetReportedInAResultPacket = characterSetReportedInAResultPacket || [self _currentResultPacketReportsTheCharacterSet];
@@ -915,10 +920,17 @@ databaseContextIsRequired:(BOOL)databaseContextIsRequired
 			// Retrieve and discard all rows
 			while (mysql_fetch_row(eachResult));
 
+			// An error while reading the rows ends the statement, and asking for the next result clears it
+			BOOL fetchFailed = (mysql_errno(mySQLConnection) != 0);
+			if (fetchFailed) [self _updateLastErrorInfos];
+
 			// Free the result set
 			mysql_free_result(eachResult);
+			if (fetchFailed) return;
 		}
 	}
+
+	if (nextResultStatus > 0) [self _updateLastErrorInfos];
 }
 
 /**

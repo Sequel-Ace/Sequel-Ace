@@ -20,6 +20,12 @@ final class SAMultiDatabaseQueryTests: XCTestCase {
         XCTAssertEqual(plan.sql, "ALTER TABLE a ADD b INT;\nUPDATE a SET b = 1")
     }
 
+    func testSeparatorIsKeptOutOfATrailingLineComment() throws {
+        let plan = try SAMultiDatabaseQueryPlan(queries: ["SELECT 1 -- one", "SELECT 2\n# two", "SELECT 3", "SELECT 4 -- four"])
+        XCTAssertEqual(plan.statements, ["SELECT 1 -- one", "SELECT 2\n# two", "SELECT 3", "SELECT 4 -- four"])
+        XCTAssertEqual(plan.sql, "SELECT 1 -- one\n;\nSELECT 2\n# two\n;\nSELECT 3;\nSELECT 4 -- four")
+    }
+
     func testPlanWithoutStatementsIsRejected() {
         for queries in [[], ["  "], ["/* nothing */", "# here"]] as [[String]] {
             XCTAssertThrowsError(try SAMultiDatabaseQueryPlan(queries: queries)) {
@@ -135,7 +141,7 @@ final class SAMultiDatabaseQueryTests: XCTestCase {
     }
 
     func testStopBetweenStatementsSendsNothingMore() {
-        let cancellation = SAMultiDatabaseQueryCancellation()
+        let cancellation = SAMultiDatabaseQueryCancellation(cancelStatement: {})
         let (results, sent) = run(["s1", "s2"], on: ["a", "b"], isCancelled: { cancellation.isCancelled }) { _, _ in
             cancellation.cancel()
             return .success(affectedRows: 0)
@@ -145,12 +151,66 @@ final class SAMultiDatabaseQueryTests: XCTestCase {
     }
 
     func testStopAfterADatabaseFinishedKeepsItsSuccess() {
-        let cancellation = SAMultiDatabaseQueryCancellation()
+        let cancellation = SAMultiDatabaseQueryCancellation(cancelStatement: {})
         let (results, _) = run(["s1"], on: ["a", "b"], isCancelled: { cancellation.isCancelled }) { _, _ in
             cancellation.cancel()
             return .success(affectedRows: 3)
         }
         XCTAssertEqual(results.map(\.outcome), [.succeeded(affectedRows: 3), .notRun])
+    }
+
+    func testStopBeforeTheFirstStatementOfADatabaseSendsNothing() {
+        // Stopped after the run moved on to "b", but before anything was sent there.
+        var database = ""
+        var sent: [String] = []
+        let results = SAMultiDatabaseQueryRunner.run(
+            statements: ["s1"],
+            on: ["a", "b", "c"],
+            continueOnFailure: true,
+            isCancelled: { database == "b" },
+            willRun: { name, _ in database = name },
+            execute: { statement, name in
+                sent.append("\(name):\(statement)")
+                return .success(affectedRows: 0)
+            }
+        )
+        XCTAssertEqual(sent, ["a:s1"])
+        XCTAssertEqual(results.map(\.outcome), [.succeeded(affectedRows: 0), .notRun, .notRun])
+    }
+
+    // MARK: - Cancellation
+
+    func testNothingIsAdmittedAfterAStop() {
+        let cancellation = SAMultiDatabaseQueryCancellation(cancelStatement: {})
+        XCTAssertEqual(cancellation.runUnlessCancelled { 1 }, 1)
+        cancellation.cancel()
+        XCTAssertTrue(cancellation.isCancelled)
+        XCTAssertNil(cancellation.runUnlessCancelled { 1 })
+    }
+
+    func testStopIsRepeatedWhileAnAdmittedStatementRuns() {
+        // The connection ignores the first two requests, as it does when they
+        // arrive before it has taken the statement.
+        let stopped = DispatchSemaphore(value: 0)
+        var requests = 0
+        let cancellation = SAMultiDatabaseQueryCancellation {
+            requests += 1
+            if requests == 3 { stopped.signal() }
+        }
+        let result = cancellation.runUnlessCancelled { () -> DispatchTimeoutResult in
+            cancellation.cancel()
+            return stopped.wait(timeout: .now() + 5)
+        }
+        XCTAssertEqual(result, .success)
+    }
+
+    func testStopIsNotRepeatedOnceTheStatementEnded() {
+        let repeated = expectation(description: "asked to stop with no statement running")
+        repeated.isInverted = true
+        let cancellation = SAMultiDatabaseQueryCancellation { repeated.fulfill() }
+        _ = cancellation.runUnlessCancelled { 1 }
+        cancellation.cancel()
+        wait(for: [repeated], timeout: 0.2)
     }
 
     // MARK: - Result text
