@@ -89,6 +89,9 @@
 /* Table Content : Remove Row : Result : Too Few : Part 1 : n-x (x!=1) of n selected rows were deleted. */
 "%ld rows were not removed." = "%ld rows were not removed.";
 
+/* multi-database query results : number of rows changed in this database */
+"%llu rows affected" = "%llu rows affected";
+
 /* Export file already exists message */
 "%lu files already exist. Do you want to replace them?" = "%lu files already exist. Do you want to replace them?";
 
@@ -994,6 +997,9 @@
 /* continue to print message */
 "Continue to print?" = "Continue to print?";
 
+/* multi-database query sheet : checkbox */
+"Continue with the remaining databases if one fails" = "Continue with the remaining databases if one fails";
+
 /* content tab : rule filter : drop zone context menu : copy the previewed WHERE clause */
 "Copy WHERE Clause" = "Copy WHERE Clause";
 
@@ -1293,6 +1299,9 @@
 /* delete views menu title */
 "Delete Views" = "Delete Views";
 
+/* multi-database query sheet : untick every listed database */
+"Deselect All" = "Deselect All";
+
 /* Preferences : Network : SSL Chiper suites : List seperator */
 "Disabled Cipher Suites" = "Disabled Cipher Suites";
 
@@ -1355,6 +1364,9 @@
 
 /* partial copy database support informative message */
 "Duplicating the database '%@' is only partially supported as it contains objects other than tables (i.e. views, procedures, functions, etc.), which will not be copied.\n\nWould you like to continue?" = "Duplicating the database '%@' is only partially supported as it contains objects other than tables (i.e. views, procedures, functions, etc.), which will not be copied.\n\nWould you like to continue?";
+
+/* multi-database query : alert message when the SQL contains a USE statement */
+"Each statement runs in the databases you select, but a USE statement would switch to another one. Remove it and try again." = "Each statement runs in the databases you select, but a USE statement would switch to another one. Remove it and try again.";
 
 /* edit filter */
 "Edit Filters…" = "Edit Filters…";
@@ -1579,6 +1591,9 @@
 
 /* extra label (Navigator) */
 "Extra" = "Extra";
+
+/* multi-database query results : $1 is the number of the failing statement, $2 the server's error message */
+"Failed at statement %1$ld: %2$@" = "Failed at statement %1$ld: %2$@";
 
 /* table structure : indexes : delete index : no columns error : title */
 "Failed to remove index '%@'" = "Failed to remove index '%@'";
@@ -2143,6 +2158,9 @@
 /* not available label */
 "Not available" = "Not available";
 
+/* multi-database query results : the run ended before reaching this database */
+"Not run" = "Not run";
+
 /* Argument count (ContentFilterManager) */
 "Number of arguments: %lu" = "Number of arguments: %lu";
 
@@ -2508,11 +2526,17 @@
 /* text showing how many rows are in the limited result */
 "Rows %@ - %@ of %@%@ from table" = "Rows %1$@ - %2$@ of %3$@%4$@ from table";
 
+/* multi-database query sheet : note shown for statements that return rows */
+"Rows returned by statements such as SELECT are not shown." = "Rows returned by statements such as SELECT are not shown.";
+
 /* Table Info Section : number of rows (exact value) */
 "rows: %@" = "rows: %@";
 
 /* Table Info Section : number of rows (estimated value) */
 "rows: ~%@" = "rows: ~%@";
+
+/* multi-database query sheet : run button while no database is selected */
+"Run" = "Run";
 
 /* run all button */
 "Run All" = "Run All";
@@ -2529,6 +2553,18 @@
 /* toolbar item label for switching to the Run Query tab */
 "Run Custom Query" = "Run Custom Query";
 
+/* multi-database query sheet : run button for several databases */
+"Run on %ld Databases" = "Run on %ld Databases";
+
+/* multi-database query sheet : run button for one database */
+"Run on 1 Database" = "Run on 1 Database";
+
+/* multi-database query sheet : title */
+"Run on Multiple Databases" = "Run on Multiple Databases";
+
+/* menu item in the query editor's run menu: opens a sheet to choose the databases to run on */
+"Run on Multiple Databases..." = "Run on Multiple Databases...";
+
 /* Title of button to run query just before text caret in custom query view */
 "Run Previous" = "Run Previous";
 
@@ -2540,6 +2576,9 @@
 
 /* Title of button to run selected text in custom query view */
 "Run Selection" = "Run Selection";
+
+/* multi-database query : task description. $1 is the database, $2 its position, $3 the number of databases */
+"Running on “%1$@” (%2$ld of %3$ld)..." = "Running on “%1$@” (%2$ld of %3$ld)...";
 
 /* Running multiple queries string */
 "Running query %i of %lu..." = "Running query %1$i of %2$lu...";
@@ -2603,6 +2642,9 @@
 
 /* Select Active Query */
 "Select Active Query" = "Select Active Query";
+
+/* multi-database query sheet : tick every listed database */
+"Select All" = "Select All";
 
 /* toolbar item for selecting a db */
 "Select Database" = "Select Database";
@@ -2803,6 +2845,9 @@
 
 /* Stop query string */
 "Stop query" = "Stop query";
+
+/* multi-database query results : the user stopped the run at this statement */
+"Stopped at statement %ld" = "Stopped at statement %ld";
 
 /* description of timestamp */
 "Stores a date and time of day as seconds since the beginning of the UNIX epoch (1970-01-01 00:00:00). The values displayed/stored are affected by the connection's @@time_zone setting.\nThe representation is the same as for DATETIME. Invalid values, as well as \"second zero\", are converted to 0000-00-00 00:00:00.0. Fractional seconds were added in MySQL 5.6.4 with a precision down to microseconds (6), specified by F. Some additional rules may apply." = "Stores a date and time of day as seconds since the beginning of the UNIX epoch (1970-01-01 00:00:00). The values displayed/stored are affected by the connection's @@time_zone setting.\nThe representation is the same as for DATETIME. Invalid values, as well as \"second zero\", are converted to 0000-00-00 00:00:00.0. Fractional seconds were added in MySQL 5.6.4 with a precision down to microseconds (6), specified by F. Some additional rules may apply.";
@@ -3124,6 +3169,9 @@
 /* SSH tunnel failed or timed out message */
 "The SSH Tunnel was unable to connect to host %@, or the request timed out.\n\nBe sure that the address is correct and that you have the necessary privileges, or try increasing the connection timeout (currently %ld seconds)." = "The SSH Tunnel was unable to connect to host %1$@, or the request timed out.\n\nBe sure that the address is correct and that you have the necessary privileges, or try increasing the connection timeout (currently %2$ld seconds).";
 
+/* multi-database query results : shown when the connection was lost */
+"The statement was not run because the connection is not available." = "The statement was not run because the connection is not available.";
+
 /* message of panel when loading of table failed and presumably due to used filter argument */
 "The table data couldn't be loaded presumably due to used filter clause. \n\nMySQL said: %@" = "The table data couldn't be loaded presumably due to used filter clause. \n\nMySQL said: %@";
 
@@ -3392,6 +3440,9 @@
 
 /* Use 127.0.0.1 button */
 "Use 127.0.0.1" = "Use 127.0.0.1";
+
+/* multi-database query : alert title when the SQL contains a USE statement */
+"USE can't be run on multiple databases" = "USE can't be run on multiple databases";
 
 /* use standard connection button */
 "Use Standard Connection" = "Use Standard Connection";
@@ -3876,6 +3927,9 @@
 /* 1 duplicate found */
 "1 duplicate connection found. Choose an action for each:" = "1 duplicate connection found. Choose an action for each:";
 
+/* multi-database query results : one row changed in this database */
+"1 row affected" = "1 row affected";
+
 /* Duplicate connection prompt */
 "A connection with the same details already exists:\n\n%@\n\nChoose an action:" = "A connection with the same details already exists:\n\n%@\n\nChoose an action:";
 
@@ -4233,6 +4287,9 @@
 /* STS error */
 "STS request timed out" = "STS request timed out";
 
+/* multi-database query results : title. $1 is the number of databases without errors, $2 the number selected */
+"Succeeded on %1$ld of %2$ld databases" = "Succeeded on %1$ld of %2$ld databases";
+
 /* The connection string is not valid */
 "The connection string is not valid." = "The connection string is not valid.";
 
@@ -4244,6 +4301,9 @@
 
 /* removed macos runtime warning message */
 "This Bundle attempted to run “%@”, but that runtime is not available on this macOS version.\n\nApple deprecated and removed built-in scripting runtimes from macOS updates.\n\nSource materials:\n• %@\n• %@\n\nPlease update the Bundle to use an available runtime or command." = "This Bundle attempted to run “%@”, but that runtime is not available on this macOS version.\n\nApple deprecated and removed built-in scripting runtimes from macOS updates.\n\nSource materials:\n• %@\n• %@\n\nPlease update the Bundle to use an available runtime or command.";
+
+/* multi-database query sheet : warning shown for statements that are not read-only */
+"This can change data or structure in every database you select." = "This can change data or structure in every database you select.";
 
 /* connection failed title */
 "Unable to connect" = "Unable to connect";
@@ -4436,6 +4496,9 @@
 
 /* rename database: a column of a recreated view that changed; %1$@ the column as it was, %2$@ as it is now */
 "'%@' became '%@'" = "'%1$@' became '%2$@'";
+
+/* multi-database query sheet : marks the document's selected database */
+"(current)" = "(current)";
 
 /* rename database: a source view whose columns information_schema did not report, so the recreated view cannot be compared; %@ is the view */
 "the columns of the view '%@' were not listed before the move." = "the columns of the view '%@' were not listed before the move.";

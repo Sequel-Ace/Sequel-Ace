@@ -1650,6 +1650,11 @@ Gw
                                                                                                                     <action selector="runSecondaryQueryAction:" target="134" id="8330"/>
                                                                                                                 </connections>
                                                                                                             </menuItem>
+                                                                                                            <menuItem title="Run on Multiple Databases..." id="MDb-Q1-M01">
+                                                                                                                <connections>
+                                                                                                                    <action selector="runOnMultipleDatabasesAction:" target="134" id="MDb-Q1-A01"/>
+                                                                                                                </connections>
+                                                                                                            </menuItem>
                                                                                                             <menuItem title="Switch Default" id="8321">
                                                                                                                 <connections>
                                                                                                                     <action selector="switchDefaultQueryAction:" target="134" id="8333"/>

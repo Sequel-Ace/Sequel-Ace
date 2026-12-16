@@ -3488,7 +3488,7 @@ static NSString * const SPDashStyleCommentMarker = @"-- ";
     else if ( [menuItem tag] >= SP_HISTORY_COPY_MENUITEM_TAG && [menuItem tag] <= SP_HISTORY_CLEAR_MENUITEM_TAG ) {
         return ([queryHistoryButton numberOfItems]-7);
     }
-    else if ([menuItem action] == @selector(runExplainQueryAction:)) {
+    else if ([menuItem action] == @selector(runExplainQueryAction:) || [menuItem action] == @selector(runOnMultipleDatabasesAction:)) {
         if ([tableDocumentInstance isWorking]) return NO;
         return ([[textView string] length] > 0);
     }
