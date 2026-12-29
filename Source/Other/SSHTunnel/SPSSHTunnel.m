@@ -721,7 +721,7 @@ static unsigned short getRandomPort(void);
 			}
 
 			// Listen for output
-			[task waitUntilExit]; // TODO: this leaks
+			[task SPwaitUntilExit];
 		}
 		@catch (NSException *e) {
 			connectionState = SPMySQLProxyLaunchFailed;
@@ -825,20 +825,13 @@ static unsigned short getRandomPort(void);
 }
 
 /*
- * Abort the currently running task and null it out
+ * Signal the running task. Its launch thread waits for exit and drains stderr.
  */
 -(void)abortTask
 {
     SPLog(@"Aborting task");
     [self cancelPendingPrompt];
-    if (task){
-        if ([task isRunning]){
-            SPLog(@"Task is running - calling terminate");
-            [task SPterminate];
-        }
-        SPLog(@"Nilling out task");
-//        task = nil;
-    }
+    if (task) [SASSHTunnelProcess terminate:task];
 }
 
 /*

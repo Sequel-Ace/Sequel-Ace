@@ -8,6 +8,101 @@
 //
 
 import XCTest
+import SPMySQL
+
+private final class SAMCPReconnectSpy: SPMySQLConnection {
+    var reconnects = 0
+    var succeeds = false
+
+    var tab: SAMCPConnection {
+        SAMCPConnection(conn: self, id: "original", database: "db", host: "localhost")
+    }
+
+    @objc(_performReconnectAllowingRetries:afterFailedCheck:)
+    func reconnectForTest(_ allowRetries: Bool, afterFailedCheck: Bool) -> Bool {
+        XCTAssertFalse(Thread.isMainThread)
+        reconnects += 1
+        if succeeds { setValue(SPMySQLConnected.rawValue, forKey: "state") }
+        return succeeds
+    }
+}
+
+final class SAMCPConnectionTests: XCTestCase {
+    func testDiscoveringALostTabDoesNotReconnectOnTheMainQueue() {
+        let done = expectation(description: "main queue returned")
+        DispatchQueue.main.async {
+            let connection = SAMCPReconnectSpy()
+            connection.useKeepAlive = false
+            connection.setValue(SPMySQLConnectionLostInBackground.rawValue, forKey: "state")
+            XCTAssertTrue(SAMCPConnection.canSelect(connection))
+            XCTAssertNil(SAMCPConnection.resolve("") { _ in connection.tab })
+            XCTAssertEqual(connection.reconnects, 0)
+            connection.setValue(SPMySQLDisconnected.rawValue, forKey: "state")
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 3)
+    }
+
+    func testOnlyTheSelectedConnectionRecoversOnTheWorker() {
+        let done = expectation(description: "worker returned")
+        DispatchQueue.global().async {
+            for succeeds in [false, true] {
+                let connection = SAMCPReconnectSpy()
+                connection.useKeepAlive = false
+                connection.succeeds = succeeds
+                connection.setValue(SPMySQLConnectionLostInBackground.rawValue, forKey: "state")
+                var requestedIDs: [String] = []
+                let selected = SAMCPConnection.resolve("") { id in
+                    XCTAssertTrue(Thread.isMainThread)
+                    requestedIDs.append(id)
+                    return connection.tab
+                }
+                XCTAssertEqual(requestedIDs, succeeds ? ["", "original"] : [""])
+                XCTAssertEqual(selected?.conn === connection, succeeds)
+                XCTAssertEqual(connection.reconnects, 1)
+                connection.setValue(SPMySQLDisconnected.rawValue, forKey: "state")
+            }
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 3)
+    }
+
+    func testRecoveryRejectsAClosedTabOrAReplacementConnection() {
+        let done = expectation(description: "target rechecked")
+        DispatchQueue.global().async {
+            let original = SAMCPReconnectSpy()
+            let replacement = SAMCPReconnectSpy()
+            original.useKeepAlive = false
+            replacement.useKeepAlive = false
+            original.succeeds = true
+            replacement.setValue(SPMySQLConnected.rawValue, forKey: "state")
+            for afterReconnect in [nil, replacement.tab] {
+                original.setValue(SPMySQLConnectionLostInBackground.rawValue, forKey: "state")
+                let result = SAMCPConnection.resolve("") { id in
+                    id.isEmpty ? original.tab : afterReconnect
+                }
+                XCTAssertNil(result)
+            }
+            XCTAssertEqual(original.reconnects, 2)
+            XCTAssertEqual(replacement.reconnects, 0)
+            original.setValue(SPMySQLDisconnected.rawValue, forKey: "state")
+            replacement.setValue(SPMySQLDisconnected.rawValue, forKey: "state")
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 3)
+    }
+
+    func testClosedAndTransitionalConnectionsAreSkipped() {
+        let connection = SAMCPReconnectSpy()
+        connection.useKeepAlive = false
+        for state in [SPMySQLConnecting, SPMySQLDisconnecting, SPMySQLDisconnected] {
+            connection.setValue(state.rawValue, forKey: "state")
+            XCTAssertFalse(SAMCPConnection.canSelect(connection))
+            XCTAssertNil(SAMCPConnection.resolve("original") { _ in connection.tab })
+        }
+        XCTAssertEqual(connection.reconnects, 0)
+    }
+}
 
 final class SPMCPServerHTTPRequestTests: XCTestCase {
 

@@ -9,6 +9,38 @@
 import Foundation
 import SPMySQL
 
+/// MCP enumerates tabs on the main queue. A background loss still belongs to
+/// its tab, but only a database operation on the server's worker may reconnect.
+struct SAMCPConnection {
+    let conn: SPMySQLConnection
+    let id: String
+    let database: String
+    let host: String
+
+    static func canSelect(_ connection: SPMySQLConnection) -> Bool {
+        let state = connection.state
+        return state == SPMySQLConnected || state == SPMySQLConnectionLostInBackground
+    }
+
+    static func resolve(_ id: String, snapshot: (String) -> SAMCPConnection?) -> SAMCPConnection? {
+        func readTab(_ id: String) -> SAMCPConnection? {
+            if Thread.isMainThread { return snapshot(id) }
+            return DispatchQueue.main.sync { snapshot(id) }
+        }
+
+        guard let selected = readTab(id) else { return nil }
+        if selected.conn.state == SPMySQLConnected { return selected }
+        guard !Thread.isMainThread, selected.conn.state == SPMySQLConnectionLostInBackground,
+              selected.conn.isConnected() else { return nil }
+
+        // The user could have changed tabs, closed the document or replaced
+        // its session during recovery. Recheck the original target by ID.
+        guard let current = readTab(selected.id), current.conn === selected.conn,
+              current.database == selected.database, current.conn.state == SPMySQLConnected else { return nil }
+        return current
+    }
+}
+
 enum SPMCPHTTP {
 
     /// `true` if `origin` points at a loopback host.

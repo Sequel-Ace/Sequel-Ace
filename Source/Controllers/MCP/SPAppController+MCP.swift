@@ -30,6 +30,7 @@ import AppKit
 import Foundation
 import ObjectiveC
 import OSLog
+import SPMySQL
 
 private let mcpDefaultPort: Int   = 8765
 private let mcpMaxResultRows: Int  = 10000   // Safety cap for run_query.
@@ -127,14 +128,6 @@ private func mcpDecode(_ value: Any?) -> Any {
     return value ?? NSNull()
 }
 
-// A resolved, live connection plus the document metadata the tools report back.
-private struct MCPResolvedConnection {
-    let conn: SPMySQLConnection
-    let id: String
-    let database: String
-    let host: String
-}
-
 extension SPAppController: SPMCPDataSource {
 
     // MARK: - Lifecycle
@@ -209,37 +202,28 @@ extension SPAppController: SPMCPDataSource {
 
     // MARK: - Connection resolution
 
-    // Resolve a connection id (nil/empty -> front document) to its live connection.
-    // Returns nil if not connected. Reads document state on the main thread.
-    private func mcpResolveConnection(_ connID: String) -> MCPResolvedConnection? {
-        var info: MCPResolvedConnection?
-        let resolve = {
-            let wcs = self.tabManager.windowControllers
-            var doc: SPDatabaseDocument?
-            if !connID.isEmpty {
-                for wc in wcs where mcpDocumentID(wc.databaseDocument) == connID {
-                    doc = wc.databaseDocument
-                    break
-                }
-            } else {
-                doc = self.frontDocument()
-                // frontDocument is nil when the app is not frontmost (it relies on the
-                // active window), so fall back to the first connected tab.
-                if !(doc != nil && doc!.isProcessing == false && (doc!.getConnection()?.isConnected() ?? false)) {
-                    doc = nil
-                    for wc in wcs {
-                        let d = wc.databaseDocument
-                        if !d.isProcessing, let c = d.getConnection(), c.isConnected() { doc = d; break }
-                    }
-                }
+    // Snapshot the chosen tab on the main thread. Never switch to another tab
+    // because a reconnect failed after we selected the target.
+    private func mcpResolveConnection(_ connID: String) -> SAMCPConnection? {
+        SAMCPConnection.resolve(connID) { requestedID in
+            func candidate(_ doc: SPDatabaseDocument) -> SAMCPConnection? {
+                guard !doc.isProcessing, let conn = doc.getConnection(),
+                      SAMCPConnection.canSelect(conn) else { return nil }
+                return SAMCPConnection(conn: conn, id: mcpDocumentID(doc),
+                                       database: doc.database() ?? "", host: doc.host())
             }
-            if let doc = doc, !doc.isProcessing, let c = doc.getConnection(), c.isConnected() {
-                info = MCPResolvedConnection(conn: c, id: mcpDocumentID(doc),
-                                             database: doc.database() ?? "", host: doc.host())
+
+            let windows = self.tabManager.windowControllers
+            if !requestedID.isEmpty {
+                let target = windows.first { mcpDocumentID($0.databaseDocument) == requestedID }
+                return target.flatMap { candidate($0.databaseDocument) }
             }
+            if let front = self.frontDocument(), let selected = candidate(front) {
+                return selected
+            }
+            // No active document when another app is frontmost.
+            return windows.lazy.compactMap { candidate($0.databaseDocument) }.first
         }
-        if Thread.isMainThread { resolve() } else { DispatchQueue.main.sync(execute: resolve) }
-        return info
     }
 
     private func mcpNoConnectionError() -> [String: Any] {
@@ -262,7 +246,7 @@ extension SPAppController: SPMCPDataSource {
             for wc in self.tabManager.windowControllers {
                 let doc = wc.databaseDocument
                 let c = doc.isProcessing ? nil : doc.getConnection()
-                guard let conn = c, conn.isConnected() else { continue }
+                guard let conn = c, SAMCPConnection.canSelect(conn) else { continue }
                 var info: [String: Any] = [:]
                 info["id"] = mcpDocumentID(doc)
                 let name = doc.name()
@@ -692,7 +676,7 @@ extension SPAppController: SPMCPDataSource {
 
         if let stream = res as? SPMySQLStreamingResult {
             stream.cancelLoad()
-            if !conn.isConnected() || conn.queryErrored() {
+            if conn.state != SPMySQLConnected || conn.queryErrored() {
                 return ["error": conn.lastErrorMessage() ?? "Query error"]
             }
         }

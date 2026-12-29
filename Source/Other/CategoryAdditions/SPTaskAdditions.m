@@ -22,19 +22,12 @@
     });
 }
 
-- (void)SPterminate{
+- (void)SPwaitUntilExit{
+    pid_t processID = self.processIdentifier;
+    [self waitUntilExit];
 
-    int processID = self.processIdentifier;
-
-    [self terminate];
-
-    NSTask *killTask = [[NSTask alloc] init];
-    [killTask setLaunchPath:@"/bin/sh"];
-    SPMainQSync(^{
-        [killTask setArguments:@[@"-c",[NSString stringWithFormat:@"kill -9 %@", [NSString stringWithFormat:@"%i", processID]]]];
-        [killTask launch];
-        [killTask waitUntilExit];
-
+    // Enqueue both registry updates from the tunnel thread, in launch/exit order.
+    SPMainLoopAsync(^{
         [SPAppDelegate.sshProcessIDs removeObject:@(processID)];
         SPLog(@"sshProcessIDs count: %lu", (unsigned long)SPAppDelegate.sshProcessIDs.count);
     });

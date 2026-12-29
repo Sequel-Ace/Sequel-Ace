@@ -5,6 +5,20 @@
 
 import Foundation
 
+/// The SSH stderr callback can run while the main queue is waiting for this
+/// tunnel to finish draining. Signal the child here and leave the wait to the
+/// tunnel thread that launched it.
+@objc final class SASSHTunnelProcess: NSObject {
+    @objc static func terminate(_ task: Process) {
+        guard task.isRunning else { return }
+        task.terminate()
+        // Preserve the forced stop for SSH wrappers that ignore SIGTERM.
+        if task.isRunning, task.processIdentifier > 0 {
+            kill(task.processIdentifier, SIGKILL)
+        }
+    }
+}
+
 /// Carries the user-facing SSH error and OpenSSH output together across the
 /// connection-service boundary so callers can classify and present failures.
 struct SASSHTunnelFailure {

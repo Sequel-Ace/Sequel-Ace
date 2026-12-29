@@ -41,6 +41,36 @@ final class SASSHTunnelFailureTests: XCTestCase {
 
 final class SASSHStderrDrainCoordinatorTests: XCTestCase {
 
+    func testTimeoutCanStopTheChildWhileTheMainQueueWaitsForDrain() throws {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        task.arguments = ["15"]
+        try task.run()
+        defer { if task.isRunning { task.terminate() } }
+
+        let done = expectation(description: "queued reconnect can start")
+        let coordinator = SASSHStderrDrainCoordinator()
+        XCTAssertEqual(coordinator.requestAttempt(), .start)
+        coordinator.beginStandardErrorDrain()
+        XCTAssertEqual(coordinator.requestAttempt(), .queued)
+        DispatchQueue.main.async {
+            let stopped = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                SASSHTunnelProcess.terminate(task)
+                task.waitUntilExit()
+                SASSHTunnelProcess.terminate(task) // A second abort after exit is harmless.
+                _ = coordinator.recordStandardErrorRead(byteCount: 0)
+                _ = coordinator.finishAfterStandardErrorDrain()
+                stopped.signal()
+            }
+            // A synchronous hop to the main queue here would strand both sides.
+            XCTAssertEqual(stopped.wait(timeout: .now() + 3), .success)
+            XCTAssertTrue(coordinator.completeDrainNotificationAndReservePendingAttempt())
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+    }
+
     func testAttemptLifecycleControlsDiagnosticsReadiness() {
         let coordinator = SASSHStderrDrainCoordinator()
 

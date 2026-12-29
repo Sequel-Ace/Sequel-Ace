@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface NSTask (SPTaskAdditions)
 
 - (void)SPlaunch;
-- (void)SPterminate;
+- (void)SPwaitUntilExit;
 
 @end
 
