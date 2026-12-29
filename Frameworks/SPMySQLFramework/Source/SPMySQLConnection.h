@@ -91,7 +91,7 @@ typedef NS_ENUM(NSInteger, SAEscapingSession) {
 
 	// MySQL connection details and state
 	struct MYSQL *mySQLConnection;
-	SPMySQLConnectionState state;
+	_Atomic(SPMySQLConnectionState) state;
 	BOOL connectedWithSSL;
 	BOOL userTriggeredDisconnect;
 	pthread_t reconnectingThread;
@@ -248,6 +248,8 @@ typedef NS_ENUM(NSInteger, SAEscapingSession) {
 @property (readwrite, assign) BOOL useKeepAlive;
 @property (readwrite, assign) CGFloat keepAliveInterval;
 
+/// A point-in-time observation. Unlike isConnected, reading it never reconnects.
+@property (readonly) SPMySQLConnectionState state;
 @property (readonly) unsigned long mysqlConnectionThreadId;
 @property (readwrite, assign) BOOL retryQueriesOnConnectionFailure;
 

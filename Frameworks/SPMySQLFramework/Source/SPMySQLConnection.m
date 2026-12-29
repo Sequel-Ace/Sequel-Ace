@@ -757,6 +757,17 @@ const SPMySQLClientFlags SPMySQLConnectionOptions =
 #pragma mark -
 #pragma mark Connection state
 
+- (SPMySQLConnectionState)state
+{
+	return state;
+}
+
+// KVC cannot write an atomic ivar directly. Keep the existing state key usable.
+- (void)setState:(SPMySQLConnectionState)newState
+{
+	state = newState;
+}
+
 /**
  * Retrieve whether the connection instance is connected to the remote host.
  * Returns NO if the connection is still in process, YES if a disconnection is
