@@ -1738,11 +1738,11 @@ static id configureDataCell(SPTableContent *tc, NSDictionary *colDefs, NSString 
 		if(shouldAddStarterRule) {
 			// Unchecked: an empty template is not a filter, and nothing is applied yet.
 			[[ruleFilterController onMainThread] addStarterFilterExpression];
-			// the sizing will be updated automatically by adding a row
 		}
-		else {
-			[self updateFilterRuleEditorSize:[[ruleFilterController onMainThread] preferredHeight] animate:animate];
-		}
+		// Always sync the container size: _resize skips notifications when
+		// preferredHeight is unchanged (e.g. a deferred 1->0 shrink from
+		// setColumns: was just cancelled), which otherwise leaves row 0 hidden (#2822).
+		[self updateFilterRuleEditorSize:[[ruleFilterController onMainThread] preferredHeight] animate:animate];
 	}
 	else {
 		[ruleFilterController setEnabled:NO]; // disable it to not trigger any key bindings when hidden
