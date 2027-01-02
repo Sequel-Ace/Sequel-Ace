@@ -1487,20 +1487,16 @@ typedef enum {
 }
 
 /**
- * Selects the JSON segment when the value is a JSON object or array.
+ * Selects the JSON segment when the field is read-only and the value is a JSON object or array.
  *
- * `_isJSON` only covers columns declared with MySQL's JSON type. JSON is just as often kept in a
- * text column - MariaDB's `longtext ... CHECK (json_valid(<column>))`, for example - and those had
- * to be switched to the JSON segment by hand on every open.
+ * `jsonTextView` is a read-only preview (`editable="NO"`), so editable fields must stay on the
+ * editable `editTextView` (issue #2838). Non-editable fields still auto-select the JSON segment
+ * so JSON stored in plain text columns (e.g. MariaDB `LONGTEXT CHECK (json_valid(...))`) is
+ * formatted automatically on open (issue #2514).
  */
 - (void)selectJsonSegmentIfValueIsJSON:(NSString *)value {
-	if (![SAJSONValueDetector isJSONContainer:value]) {
-		return;
-	}
-
-	// The JSON segment reads raw data as UTF-8 whatever the connection encoding is, so data that only
-	// decodes to this value in another encoding (latin1 with an é, say) would show "Invalid JSON" there.
-	if ([sheetEditData isKindOfClass:[NSData class]] && ![value isEqualToString:[[NSString alloc] initWithData:sheetEditData encoding:NSUTF8StringEncoding]]) {
+	NSData *rawData = [sheetEditData isKindOfClass:[NSData class]] ? sheetEditData : nil;
+	if (![SAJSONValueDetector shouldSelectJSONSegmentForValue:value isEditable:_isEditable rawData:rawData]) {
 		return;
 	}
 

@@ -34,4 +34,22 @@ import Foundation
 
         return (try? JSONSerialization.jsonObject(with: data)) != nil
     }
+
+    /// Returns whether the field editor should auto-select the read-only JSON segment on open.
+    ///
+    /// The JSON segment displays a read-only (`editable="NO"`) formatted preview (`jsonTextView`),
+    /// whereas editable fields must remain on the editable text segment (`editTextView`) so users
+    /// can edit immediately without losing validation, undo, or original formatting (issue #2838).
+    /// Non-editable fields still auto-select the JSON segment when `value` is a JSON container
+    /// (and, for raw `NSData`, decodes identically as UTF-8, matching the JSON segment's parser).
+    @objc(shouldSelectJSONSegmentForValue:isEditable:rawData:)
+    static func shouldSelectJSONSegment(for value: String?, isEditable: Bool, rawData: Data? = nil) -> Bool {
+        guard !isEditable, isJSONContainer(value) else { return false }
+
+        if let rawData = rawData, String(data: rawData, encoding: .utf8) != value {
+            return false
+        }
+
+        return true
+    }
 }
