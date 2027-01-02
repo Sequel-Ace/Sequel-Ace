@@ -542,6 +542,9 @@
 		806D36A543D1AAFC5E992B08 /* SABundleVersionUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4262EAB6230F7996EC17A13A /* SABundleVersionUpdater.swift */; };
 		81B906DAF9B997FA30469210 /* SAHelpViewerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31B773F7950F031B094BBF53 /* SAHelpViewerModel.swift */; };
 		8350D00F7955DDAE277DC218 /* SAFieldEditorCommitPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BCCC96AB0752412886E41B0 /* SAFieldEditorCommitPolicy.swift */; };
+		A28320010000000000000002 /* SAColumnHeaderAttributedString.swift in Sources */ = {isa = PBXBuildFile; fileRef = A28320010000000000000001 /* SAColumnHeaderAttributedString.swift */; };
+		A28320010000000000000003 /* SAColumnHeaderAttributedString.swift in Sources */ = {isa = PBXBuildFile; fileRef = A28320010000000000000001 /* SAColumnHeaderAttributedString.swift */; };
+		A28320010000000000000005 /* SAColumnHeaderAttributedStringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A28320010000000000000004 /* SAColumnHeaderAttributedStringTests.swift */; };
 		85846AF0695EAD27F908811D /* SADatabaseScopedValueCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D7AFC91F1CEBB3ED2242CC /* SADatabaseScopedValueCache.swift */; };
 		8763A84EDF069AC161FD0438 /* SAQueryFavoriteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7878B22CA20B0D814D30C42 /* SAQueryFavoriteStore.swift */; };
 		8831EFA8224011B700D10172 /* button_addTemplate.pdf in Resources */ = {isa = PBXBuildFile; fileRef = 8831EFA5224011B700D10172 /* button_addTemplate.pdf */; };
@@ -1560,6 +1563,8 @@
 		96B0A1502493DF16007BB270 /* ShortcutRecorder.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ShortcutRecorder.framework; path = Frameworks/ShortcutRecorder.framework; sourceTree = "<group>"; };
 		96B0A1532493F43B007BB270 /* TunnelAssistant-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "TunnelAssistant-Info.plist"; path = "Plists/TunnelAssistant-Info.plist"; sourceTree = "<group>"; };
 		9BCCC96AB0752412886E41B0 /* SAFieldEditorCommitPolicy.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SAFieldEditorCommitPolicy.swift; sourceTree = "<group>"; };
+		A28320010000000000000001 /* SAColumnHeaderAttributedString.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAColumnHeaderAttributedString.swift; sourceTree = "<group>"; };
+		A28320010000000000000004 /* SAColumnHeaderAttributedStringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SAColumnHeaderAttributedStringTests.swift; sourceTree = "<group>"; };
 		9BE761AE45D4F6B9B90E67DE /* SPHelpViewerClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SPHelpViewerClient.h; sourceTree = "<group>"; };
 		9BE764320CE8E86E8F63647B /* SPHelpViewerClient.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SPHelpViewerClient.m; sourceTree = "<group>"; };
 		9BE768F3989033CEDDC2027E /* SPFillView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = SPFillView.m; sourceTree = "<group>"; };
@@ -2333,6 +2338,7 @@
 				FD0E72E92C38DC0E007EF348 /* SATableHeaderView.swift */,
 				61984CED94C89FF3D0CEA884 /* SATablesListView.swift */,
 				9BCCC96AB0752412886E41B0 /* SAFieldEditorCommitPolicy.swift */,
+				A28320010000000000000001 /* SAColumnHeaderAttributedString.swift */,
 			);
 			name = "Table Views";
 			path = TableViews;
@@ -2889,6 +2895,7 @@
 				55DC09E6A57ECBC54B00BDDD /* SACompletionWindowLayoutTests.swift */,
 				812D779A61DFF497CD129924 /* SAQueryFavoriteStoreTests.swift */,
 				93E86B9CAE3B927AC789893E /* SAFieldEditorCommitPolicyTests.swift */,
+				A28320010000000000000004 /* SAColumnHeaderAttributedStringTests.swift */,
 				D5BD851B6D129D345188D5E5 /* SATableListCellRendererTests.swift */,
 				51974D0B304B23DA00C5D23D /* SACSVImportStreamDecoderTests.swift */,
 				7383424B751DCE7B1E781C44 /* SAImportProgressReporterTests.swift */,
@@ -3886,6 +3893,8 @@
 				6E60DF55568BE1B2F63D74E3 /* SASSHTunnelFailure.swift in Sources */,
 				8350D00F7955DDAE277DC218 /* SAFieldEditorCommitPolicy.swift in Sources */,
 				6437BC4ED2B743D251F18C2F /* SAFieldEditorCommitPolicyTests.swift in Sources */,
+				A28320010000000000000003 /* SAColumnHeaderAttributedString.swift in Sources */,
+				A28320010000000000000005 /* SAColumnHeaderAttributedStringTests.swift in Sources */,
 				77BAF2BFA8B8163A11014DA5 /* SATableListCellRenderer.swift in Sources */,
 				7B182E1F0D6218CA522A86D4 /* SATableListCellRendererTests.swift in Sources */,
 				AEF6ABA38A7BC5E5C41F1907 /* SATypeAheadSelectionLoad.swift in Sources */,
@@ -4263,6 +4272,7 @@
 				A69CC1B9E445E5FCF1484A09 /* SAAnalyticsConsentPolicy+Firebase.swift in Sources */,
 				6C5D707FD9947026F90C868A /* SASSHTunnelFailure.swift in Sources */,
 				FE96153A16ECBA48C12BCA09 /* SAFieldEditorCommitPolicy.swift in Sources */,
+				A28320010000000000000002 /* SAColumnHeaderAttributedString.swift in Sources */,
 				5DB3C7CF73628DF0DA31F02E /* SATableListCellRenderer.swift in Sources */,
 				F5CD620522154802D2E1524C /* SATypeAheadSelectionLoad.swift in Sources */,
 				D12A7F167B8194DCA3DCAA27 /* SATableReloadRetryPolicy.swift in Sources */,
