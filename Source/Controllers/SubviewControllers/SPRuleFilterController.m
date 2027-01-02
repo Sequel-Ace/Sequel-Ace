@@ -1182,7 +1182,10 @@ static void _addIfNotNil(NSMutableArray *array, id toAdd);
 - (void)_resize
 {
     SPMainQSync(^{
-        CGFloat wantsHeight = [self->filterRuleEditor rowHeight] * MAX([self->filterRuleEditor numberOfRows], 1);
+        // Empty editors must report 0 (not 1 row): SARuleFilterDropZoneLayoutPolicy
+        // collapses the scroll view to 0 pt when empty, so conflating 0 and 1 rows
+        // suppresses the notification on 1->0 and 0->1 and can hide a seeded row (#2822).
+        CGFloat wantsHeight = [self->filterRuleEditor rowHeight] * [self->filterRuleEditor numberOfRows];
         // No-op resizes would still trigger a full container layout pass in
         // SPTableContent - skip them, several notifications per gesture are normal.
         if (wantsHeight == self->preferredHeight) return;

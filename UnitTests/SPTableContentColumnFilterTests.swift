@@ -719,6 +719,39 @@ final class SARuleFilterPendingStarterTests: XCTestCase {
         XCTAssertTrue(waitingRows(in: editor).isEmpty, "and none comes back unchecked and empty")
     }
 
+    /// Regression test for #2822: `_resize` used `MAX(numberOfRows, 1)`, so
+    /// clearing the editor from 1 row to 0 kept `preferredHeight` at 29 pt and
+    /// suppressed `SPRuleFilterHeightChangedNotification` on both `1 -> 0` and
+    /// the next `0 -> 1` transition. Combined with `SPTableContent` skipping
+    /// `updateFilterRuleEditorSize:` when seeding a starter row, the single
+    /// seeded row stayed hidden behind a 0-pt scroll view until a second row
+    /// was added.
+    func testHeightChangeNotificationFiresAcrossEmptyAndSingleRowTransitions() throws {
+        let (controller, editor) = try makeBoundController()
+        let notificationName = Notification.Name("SPRuleFilterHeightChanged")
+
+        // 0 -> 1
+        let firstGrow = expectation(forNotification: notificationName, object: controller)
+        call(controller, "addStarterFilterExpression")
+        wait(for: [firstGrow], timeout: 1.0)
+        XCTAssertEqual(editor.numberOfRows, 1)
+        XCTAssertEqual(controller.value(forKey: "preferredHeight") as? CGFloat, editor.rowHeight)
+
+        // 1 -> 0 (deferred resize after 0.2s)
+        let shrinkToEmpty = expectation(forNotification: notificationName, object: controller)
+        controller.perform(NSSelectorFromString("setColumns:"), with: [["name": "id", "typegrouping": "integer"]])
+        wait(for: [shrinkToEmpty], timeout: 1.0)
+        XCTAssertEqual(editor.numberOfRows, 0)
+        XCTAssertEqual(controller.value(forKey: "preferredHeight") as? CGFloat, 0)
+
+        // 0 -> 1 (must publish again so the container expands to show row 0)
+        let secondGrow = expectation(forNotification: notificationName, object: controller)
+        call(controller, "addStarterFilterExpression")
+        wait(for: [secondGrow], timeout: 1.0)
+        XCTAssertEqual(editor.numberOfRows, 1)
+        XCTAssertEqual(controller.value(forKey: "preferredHeight") as? CGFloat, editor.rowHeight)
+    }
+
     // MARK: - Helpers
 
     /// An `SPRuleFilterController` for one integer column `id`, whose rule editor is set up and bound to the
