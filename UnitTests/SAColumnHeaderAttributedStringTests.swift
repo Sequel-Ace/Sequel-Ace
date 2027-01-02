@@ -111,68 +111,102 @@ final class SAColumnHeaderAttributedStringTests: XCTestCase {
 
         for (fontName, tableFont) in testFonts {
             let headerFont = SAColumnHeaderAttributedString.headerFont(forTableFont: tableFont)
-            for columnName in testColumnNames {
-                for appearanceName in appearances {
-                    guard let appearance = NSAppearance(named: appearanceName) else { continue }
-                    for columnTypesVisible in [true, false] {
-                        for isSorted in [false, true] {
-                            for height in heights {
-                                let attr = SAColumnHeaderAttributedString.make(
-                                    columnName: columnName,
-                                    columnType: "TINYINT",
-                                    tableFont: tableFont,
-                                    columnTypesVisible: columnTypesVisible
-                                )
+            for appearanceName in appearances {
+                guard let appearance = NSAppearance(named: appearanceName) else { continue }
+                for isSorted in [false, true] {
+                    for height in heights {
+                        let fullRect = NSRect(x: 0, y: 0, width: 180, height: height)
+                        let size = NSSize(width: 180, height: height)
+                        let empty = makeHeaderView(
+                            attributedTitle: NSAttributedString(string: ""),
+                            headerFont: headerFont,
+                            width: 180,
+                            height: height,
+                            sorted: isSorted
+                        )
+                        let emptyDraw = withExtendedLifetime(empty.tableView) {
+                            renderHeader(
+                                empty.headerView,
+                                rects: [fullRect],
+                                size: size,
+                                appearance: appearance
+                            )
+                        }
 
-                                let fullHeader = makeHeaderView(
-                                    attributedTitle: attr,
-                                    headerFont: headerFont,
-                                    width: 180,
-                                    height: height,
-                                    sorted: isSorted
-                                )
-                                let firstDraw = renderHeader(
-                                    fullHeader,
-                                    rects: [NSRect(x: 0, y: 0, width: 180, height: height)],
-                                    size: NSSize(width: 180, height: height),
-                                    appearance: appearance
-                                )
-                                let secondDraw = renderHeader(
-                                    fullHeader,
-                                    rects: [NSRect(x: 0, y: 0, width: 180, height: height)],
-                                    size: NSSize(width: 180, height: height),
-                                    appearance: appearance
-                                )
-                                let repeatDiff = pixelDiffCount(firstDraw, secondDraw)
-                                XCTAssertEqual(
-                                    repeatDiff,
-                                    0,
-                                    "Vertical shift between draw #1 and draw #2 (font=\(fontName), name=\(columnName), appearance=\(appearanceName.rawValue), types=\(columnTypesVisible), sorted=\(isSorted), h=\(height)): \(repeatDiff) differing px"
-                                )
+                        for columnName in testColumnNames {
+                            for columnTypesVisible in [true, false] {
+                                autoreleasepool {
+                                    let attr = SAColumnHeaderAttributedString.make(
+                                        columnName: columnName,
+                                        columnType: "TINYINT",
+                                        tableFont: tableFont,
+                                        columnTypesVisible: columnTypesVisible
+                                    )
 
-                                let splitHeader = makeHeaderView(
-                                    attributedTitle: attr,
-                                    headerFont: headerFont,
-                                    width: 180,
-                                    height: height,
-                                    sorted: isSorted
-                                )
-                                // Simulate horizontal scroll exposing the right half of the title after the left half was already drawn.
-                                let partialDraw = renderHeader(
-                                    splitHeader,
-                                    rects: [
-                                        NSRect(x: 0, y: 0, width: 28, height: height),
-                                        NSRect(x: 28, y: 0, width: 152, height: height),
-                                    ],
-                                    size: NSSize(width: 180, height: height),
-                                    appearance: appearance
-                                )
-                                let tearDiff = pixelDiffCount(firstDraw, partialDraw)
-                                XCTAssertEqual(
-                                    tearDiff,
-                                    0,
-                                    "Torn header between full draw and split strip draw (font=\(fontName), name=\(columnName), appearance=\(appearanceName.rawValue), types=\(columnTypesVisible), sorted=\(isSorted), h=\(height)): \(tearDiff) differing px"
-                                )
+                                    let full = makeHeaderView(
+                                        attributedTitle: attr,
+                                        headerFont: headerFont,
+                                        width: 180,
+                                        height: height,
+                                        sorted: isSorted
+                                    )
+                                    let (firstDraw, secondDraw) = withExtendedLifetime(full.tableView) {
+                                        (
+                                            renderHeader(
+                                                full.headerView,
+                                                rects: [fullRect],
+                                                size: size,
+                                                appearance: appearance
+                                            ),
+                                            renderHeader(
+                                                full.headerView,
+                                                rects: [fullRect],
+                                                size: size,
+                                                appearance: appearance
+                                            )
+                                        )
+                                    }
+
+                                    let contentDiff = pixelDiffCount(firstDraw, emptyDraw)
+                                    XCTAssertGreaterThan(
+                                        contentDiff,
+                                        0,
+                                        "Header rendered identically to an empty title (font=\(fontName), name=\(columnName), appearance=\(appearanceName.rawValue), types=\(columnTypesVisible), sorted=\(isSorted), h=\(height))"
+                                    )
+
+                                    let repeatDiff = pixelDiffCount(firstDraw, secondDraw)
+                                    XCTAssertEqual(
+                                        repeatDiff,
+                                        0,
+                                        "Vertical shift between draw #1 and draw #2 (font=\(fontName), name=\(columnName), appearance=\(appearanceName.rawValue), types=\(columnTypesVisible), sorted=\(isSorted), h=\(height)): \(repeatDiff) differing px"
+                                    )
+
+                                    let split = makeHeaderView(
+                                        attributedTitle: attr,
+                                        headerFont: headerFont,
+                                        width: 180,
+                                        height: height,
+                                        sorted: isSorted
+                                    )
+                                    // Simulate horizontal scroll exposing the right half of the title after the left half was already drawn.
+                                    let partialDraw = withExtendedLifetime(split.tableView) {
+                                        renderHeader(
+                                            split.headerView,
+                                            rects: [
+                                                NSRect(x: 0, y: 0, width: 28, height: height),
+                                                NSRect(x: 28, y: 0, width: 152, height: height),
+                                            ],
+                                            size: size,
+                                            appearance: appearance
+                                        )
+                                    }
+                                    let tearDiff = pixelDiffCount(firstDraw, partialDraw)
+                                    XCTAssertEqual(
+                                        tearDiff,
+                                        0,
+                                        "Torn header between full draw and split strip draw (font=\(fontName), name=\(columnName), appearance=\(appearanceName.rawValue), types=\(columnTypesVisible), sorted=\(isSorted), h=\(height)): \(tearDiff) differing px"
+                                    )
+                                }
                             }
                         }
                     }
@@ -189,7 +223,7 @@ final class SAColumnHeaderAttributedStringTests: XCTestCase {
         width: CGFloat,
         height: CGFloat,
         sorted: Bool
-    ) -> NSTableHeaderView {
+    ) -> (tableView: NSTableView, headerView: NSTableHeaderView) {
         let tableView = NSTableView(frame: NSRect(x: 0, y: 0, width: width, height: 100))
         tableView.style = .plain
         let headerView = NSTableHeaderView(frame: NSRect(x: 0, y: 0, width: width, height: height))
@@ -210,7 +244,7 @@ final class SAColumnHeaderAttributedStringTests: XCTestCase {
 
         tableView.tile()
         headerView.setFrameSize(NSSize(width: width, height: height))
-        return headerView
+        return (tableView, headerView)
     }
 
     private func renderHeader(
