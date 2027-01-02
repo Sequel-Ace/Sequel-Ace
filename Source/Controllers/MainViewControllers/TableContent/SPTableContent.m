@@ -771,11 +771,7 @@ static void *TableContentKVOContext = &TableContentKVOContext;
         // Set the header font to match table font
         [[column headerCell] setFont:headerFont];
 
-        if (displayColumnTypes) {
-            [[column headerCell] setAttributedStringValue:[columnDefinition tableContentColumnHeaderAttributedString]];
-        } else {
-            [[column headerCell] setStringValue:name];
-        }
+        [[column headerCell] setAttributedStringValue:[columnDefinition tableContentColumnHeaderAttributedStringWithColumnTypesVisible:displayColumnTypes]];
         [column setHeaderToolTip:buildTooltip(columnDefinition)];
         [column setEditable:YES];
 
@@ -4261,11 +4257,11 @@ static id configureDataCell(SPTableContent *tc, NSDictionary *colDefs, NSString 
 			[tableContentView setFont:tableFont];
 			
 			// Update header cells
+			BOOL displayColumnTypes = [prefs boolForKey:SPDisplayTableViewColumnTypes];
 			for (NSTableColumn *column in [tableContentView tableColumns]) {
-				if ([prefs boolForKey:SPDisplayTableViewColumnTypes]) {
-                    NSAttributedString *attrString = [[dataColumns safeObjectAtIndex:[[column identifier] integerValue]] tableContentColumnHeaderAttributedString];
-                    
-                    [[column headerCell] setAttributedStringValue:attrString];
+				NSDictionary *columnDefinition = [dataColumns safeObjectAtIndex:[[column identifier] integerValue]];
+				if (columnDefinition) {
+					[[column headerCell] setAttributedStringValue:[columnDefinition tableContentColumnHeaderAttributedStringWithColumnTypesVisible:displayColumnTypes]];
 				} else {
 					[[column headerCell] setFont:headerFont];
 				}
