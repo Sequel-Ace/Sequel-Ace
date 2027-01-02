@@ -99,4 +99,45 @@ final class SAJSONValueDetectorTests: XCTestCase {
         let oversized = "[\"" + String(repeating: "a", count: 5 * 1024 * 1024) + "\"]"
         XCTAssertFalse(SAJSONValueDetector.isJSONContainer(oversized))
     }
+
+    // MARK: - Auto-selection policy (issues #2514 and #2838)
+
+    /// Verifies editable fields stay on the editable text segment instead of switching to the
+    /// read-only JSON preview segment (issue #2838).
+    func testDoesNotAutoSelectJSONSegmentForEditableField() {
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: #"{"a":1}"#, isEditable: true))
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: #"[1,2,3]"#, isEditable: true))
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: "{\n  \"a\" : 1\n}", isEditable: true))
+    }
+
+    /// Verifies editable blob/text fields backed by UTF-8 raw data also stay on the editable text segment.
+    func testDoesNotAutoSelectJSONSegmentForEditableUTF8RawData() {
+        let json = #"{"a":1}"#
+        let utf8Data = Data(json.utf8)
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: json, isEditable: true, rawData: utf8Data))
+    }
+
+    /// Verifies read-only fields containing JSON still auto-select the JSON segment (issue #2514).
+    func testAutoSelectsJSONSegmentForReadOnlyJSONField() {
+        XCTAssertTrue(SAJSONValueDetector.shouldSelectJSONSegment(for: #"{"a":1}"#, isEditable: false))
+        XCTAssertTrue(SAJSONValueDetector.shouldSelectJSONSegment(for: #"[1,2,3]"#, isEditable: false))
+    }
+
+    /// Verifies read-only raw data auto-selects the JSON segment only when UTF-8 decoding matches.
+    func testAutoSelectsJSONSegmentForReadOnlyRawDataMatchingUTF8Only() {
+        let utf8JSON = #"{"name":"café"}"#
+        let utf8Data = Data(utf8JSON.utf8)
+        XCTAssertTrue(SAJSONValueDetector.shouldSelectJSONSegment(for: utf8JSON, isEditable: false, rawData: utf8Data))
+
+        let latin1Data = utf8JSON.data(using: .isoLatin1)!
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: utf8JSON, isEditable: false, rawData: latin1Data))
+    }
+
+    /// Verifies read-only non-JSON values do not auto-select the JSON segment.
+    func testDoesNotAutoSelectJSONSegmentForReadOnlyNonJSONField() {
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: "plain text", isEditable: false))
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: "42", isEditable: false))
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: #"{"broken":}"#, isEditable: false))
+        XCTAssertFalse(SAJSONValueDetector.shouldSelectJSONSegment(for: nil, isEditable: false))
+    }
 }
